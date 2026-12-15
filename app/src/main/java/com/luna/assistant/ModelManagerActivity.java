@@ -153,7 +153,6 @@ public class ModelManagerActivity extends Activity {
         }
 
         downloadButton.setEnabled(false);
-        startButton.setEnabled(false);
         status.setText("Model indiriliyor...");
 
         new Thread(() -> {
@@ -219,32 +218,6 @@ public class ModelManagerActivity extends Activity {
                 if (connection != null) connection.disconnect();
             }
         }).start();
-    }
-
-    private void startModel() {
-        if (!hasValidModel()) {
-            status.setText("Önce modeli indirmelisin.");
-            return;
-        }
-
-        startButton.setEnabled(false);
-        status.setText("Yapay zekâ başlatılıyor...");
-
-        LocalAiEngine.initialize(
-            modelFile.getAbsolutePath(),
-            getCacheDir().getAbsolutePath(),
-            new LocalAiEngine.Callback() {
-                @Override
-                public void onSuccess(String result) {
-                    status.setText(result);
-                            }
-                @Override
-                public void onError(String error) {
-                    status.setText("Başlatma hatası: " + error);
-                    startButton.setEnabled(true);
-                }
-            }
-        );
     }
 
     private void deleteModel() {
