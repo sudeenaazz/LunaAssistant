@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
 
     private String responseMode = "auto";
     private boolean lastInputWasVoice = false;
+    private String pendingVoiceConfirmation = null;
+    private boolean confirmationApproved = false;
 
     private final int AUDIO_PERMISSION = 100;
     private final int FILE_PICKER_REQUEST = 201;
@@ -643,9 +645,62 @@ public class MainActivity extends Activity {
         processCommand(message);
     }
 
+    private boolean isDeviceActionCommand(String lower) {
+        return (lower.contains("youtube") && (lower.contains("aç") || lower.contains("ac"))) ||
+            ((lower.contains("alarm") || lower.contains("alarım")) &&
+                (lower.contains("aç") || lower.contains("ac") || lower.contains("göster") || lower.contains("goster"))) ||
+            lower.contains("kişiyi ara") || lower.contains("kisiyi ara") ||
+            lower.equals("birini ara") || lower.equals("ara") ||
+            lower.contains("sesi kıs") || lower.contains("sesi kis") ||
+            lower.contains("sesini kıs") || lower.contains("sesini kis") ||
+            lower.contains("sesi aç") || lower.contains("sesi ac") ||
+            lower.contains("sesini aç") || lower.contains("sesini ac") ||
+            lower.contains("sessize al") || lower.contains("sesi kapat") ||
+            lower.contains("feneri aç") || lower.contains("feneri ac") ||
+            lower.contains("feneri kapat") ||
+            lower.contains("wifi ayar") || lower.contains("wi-fi ayar") ||
+            lower.contains("internet ayar") || lower.contains("bluetooth ayar") ||
+            lower.contains("parlaklık") ||
+            lower.startsWith("uygulamayı aç ") || lower.startsWith("uygulamayi ac ");
+    }
+
     private void processCommand(String message) {
 
-        String lower = message.toLowerCase(Locale.ROOT);
+        String lower = message.toLowerCase(Locale.ROOT).trim();
+
+        // Bekleyen bir cihaz komutu yalnızca sesli "evet" ile onaylanır.
+        if (pendingVoiceConfirmation != null) {
+            String pending = pendingVoiceConfirmation;
+            if (lastInputWasVoice && (lower.equals("evet") ||
+                    lower.equals("onaylıyorum") || lower.equals("onayliyorum") ||
+                    lower.equals("evet onaylıyorum") || lower.equals("evet onayliyorum"))) {
+                pendingVoiceConfirmation = null;
+                confirmationApproved = true;
+                processCommand(pending);
+                confirmationApproved = false;
+                return;
+            }
+            if (lower.equals("hayır") || lower.equals("hayir") ||
+                    lower.equals("iptal") || lower.equals("vazgeç") ||
+                    lower.equals("vazgec")) {
+                pendingVoiceConfirmation = null;
+                showResponse("Tamam, işlemi iptal ettim.");
+                return;
+            }
+            showResponse("Onay alamadım. İşlem yapılmadı. Tekrar denemek için mikrofon düğmesine basıp 'Evet, onaylıyorum' diyebilirsin.");
+            return;
+        }
+
+        if (!confirmationApproved && isDeviceActionCommand(lower)) {
+            pendingVoiceConfirmation = message;
+            showResponse("Bu işlemi yapmamı onaylıyor musun? Devam etmek için mikrofon düğmesine basıp 'Evet, onaylıyorum' de. İptal etmek için 'Hayır' diyebilirsin.");
+            new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                if (pendingVoiceConfirmation != null && speechRecognizer == null) {
+                    startListening();
+                }
+            }, 900);
+            return;
+        }
         String response = null;
 
         if (lower.contains("youtube") && (lower.contains("aç") || lower.contains("ac"))) {
