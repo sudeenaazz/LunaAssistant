@@ -381,7 +381,7 @@ public class MainActivity extends Activity {
             }
             if (sessions.length() == 0) {
                 startNewChat();
-                return false;
+                return true;
             }
             activeChatId = preferences.getString("active_chat_id", null);
             JSONObject active = findChatSession(sessions, activeChatId);
@@ -396,7 +396,7 @@ public class MainActivity extends Activity {
             activeChatId = java.util.UUID.randomUUID().toString();
             preferences.edit().remove("chat_sessions_v2").apply();
             startNewChat();
-            return false;
+            return true;
         }
     }
 
