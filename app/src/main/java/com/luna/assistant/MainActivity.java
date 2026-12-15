@@ -5,6 +5,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -29,6 +30,11 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech tts;
 
+    private SharedPreferences preferences;
+
+    private String responseMode = "auto";
+    private boolean lastInputWasVoice = false;
+
     private final int AUDIO_PERMISSION = 100;
 
     private final int pink = Color.rgb(199, 109, 149);
@@ -38,6 +44,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        preferences = getSharedPreferences(
+            "LunaSettings",
+            MODE_PRIVATE
+        );
+
+        responseMode = preferences.getString(
+            "response_mode",
+            "auto"
+        );
 
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(background);
@@ -101,23 +117,92 @@ public class MainActivity extends Activity {
 
         root.addView(header);
 
-        // SES AYARLARI BUTONU
+        // SES AYARLARI
         Button settingsButton = new Button(this);
         settingsButton.setText("⚙ Ses Ayarları");
         settingsButton.setTextColor(pink);
         settingsButton.setBackground(rounded(Color.WHITE, 30));
 
         settingsButton.setOnClickListener(v -> {
-
             Intent intent = new Intent(
                 MainActivity.this,
                 VoiceSettingsActivity.class
             );
-
             startActivity(intent);
         });
 
         root.addView(settingsButton);
+
+        // YANIT MODU
+        TextView modeLabel = text(
+            "Luna'nın yanıt şekli",
+            14,
+            darkText
+        );
+
+        modeLabel.setPadding(8, 12, 8, 4);
+        root.addView(modeLabel);
+
+        Spinner responseSpinner = new Spinner(this);
+
+        String[] modes = {
+            "Otomatik yanıt",
+            "Sesli yanıt",
+            "Yazılı yanıt"
+        };
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+            this,
+            android.R.layout.simple_spinner_item,
+            modes
+        );
+
+        adapter.setDropDownViewResource(
+            android.R.layout.simple_spinner_dropdown_item
+        );
+
+        responseSpinner.setAdapter(adapter);
+
+        if (responseMode.equals("voice")) {
+            responseSpinner.setSelection(1);
+        } else if (responseMode.equals("text")) {
+            responseSpinner.setSelection(2);
+        } else {
+            responseSpinner.setSelection(0);
+        }
+
+        responseSpinner.setOnItemSelectedListener(
+            new AdapterView.OnItemSelectedListener() {
+
+                @Override
+                public void onItemSelected(
+                    android.widget.AdapterView<?> parent,
+                    View view,
+                    int position,
+                    long id
+                ) {
+
+                    if (position == 0) {
+                        responseMode = "auto";
+                    } else if (position == 1) {
+                        responseMode = "voice";
+                    } else {
+                        responseMode = "text";
+                    }
+
+                    preferences.edit()
+                        .putString("response_mode", responseMode)
+                        .apply();
+                }
+
+                @Override
+                public void onNothingSelected(
+                    android.widget.AdapterView<?> parent
+                ) {}
+            }
+        );
+
+        root.addView(responseSpinner);
 
         // CHAT AREA
         scrollView = new ScrollView(this);
@@ -130,9 +215,7 @@ public class MainActivity extends Activity {
 
         root.addView(
             scrollView,
-            new LinearLayout.LayoutParams(
-                -1, 0, 1
-            )
+            new LinearLayout.LayoutParams(-1, 0, 1)
         );
 
         // MESSAGE AREA
@@ -171,7 +254,10 @@ public class MainActivity extends Activity {
         sendButton.setTextSize(19);
         sendButton.setBackground(rounded(pink, 50));
 
-        sendButton.setOnClickListener(v -> sendMessage());
+        sendButton.setOnClickListener(v -> {
+            lastInputWasVoice = false;
+            sendMessage();
+        });
 
         inputArea.addView(sendButton);
 
@@ -259,7 +345,16 @@ public class MainActivity extends Activity {
         }
 
         addMessage(response, false);
-        speak(response);
+
+        if (responseMode.equals("voice")) {
+            speak(response);
+
+        } else if (responseMode.equals("auto")) {
+
+            if (lastInputWasVoice) {
+                speak(response);
+            }
+        }
     }
 
     private void initializeVoice() {
@@ -267,7 +362,19 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, status -> {
 
             if (status == TextToSpeech.SUCCESS) {
-                tts.setLanguage(new Locale("tr", "TR"));
+                int result = tts.setLanguage(
+                    new Locale("tr", "TR")
+                );
+
+                if (result == TextToSpeech.LANG_MISSING_DATA ||
+                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
+
+                    addMessage(
+                        "Türkçe ses paketi bulunamadı. Telefonun " +
+                        "metin okuma ayarlarını kontrol et.",
+                        false
+                    );
+                }
             }
         });
     }
@@ -337,6 +444,9 @@ public class MainActivity extends Activity {
                         );
 
                     if (matches != null && !matches.isEmpty()) {
+
+                        lastInputWasVoice = true;
+
                         messageInput.setText(matches.get(0));
                         sendMessage();
                     }
