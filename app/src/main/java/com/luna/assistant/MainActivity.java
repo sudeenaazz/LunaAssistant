@@ -21,6 +21,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.media.AudioManager;
+import android.provider.ContactsContract;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -48,6 +50,7 @@ public class MainActivity extends Activity {
     private final int AUDIO_PERMISSION = 100;
     private final int FILE_PICKER_REQUEST = 201;
     private final int CAMERA_REQUEST = 202;
+    private final int CONTACT_PICKER_REQUEST = 203;
 
     private final int pink = Color.rgb(199, 109, 149);
     private final int background = Color.rgb(255, 247, 250);
@@ -468,6 +471,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CONTACT_PICKER_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Cursor cc = null;
+            try {
+                cc = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null);
+                if (cc != null && cc.moveToFirst()) {
+                    String number = cc.getString(0), name = cc.getString(1);
+                    startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number)));
+                    showResponse(name + " için arama ekranını açtım. Aramayı sen başlatabilirsin.");
+                }
+            } catch (Exception e) { showResponse("Kişi bilgisi okunamadı."); }
+            finally { if (cc != null) cc.close(); }
+            return;
+        }
         if (requestCode == CAMERA_REQUEST && resultCode == RESULT_OK && data != null) {
             Object value = data.getExtras() == null ? null : data.getExtras().get("data");
             if (value instanceof Bitmap) showBitmap((Bitmap) value);
@@ -568,6 +584,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void changeVolume(int direction) {
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (audio == null) return;
+        int current = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(0, Math.min(max, current + direction * 2)), 0);
+        showResponse(direction > 0 ? "Medya sesini yükselttim." : "Medya sesini kıstım.");
+    }
+    private void muteMedia() {
+        AudioManager audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (audio != null) { audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0); showResponse("Medya sesini kapattım."); }
+    }
+    private void toggleTorch(boolean enabled) {
+        try {
+            android.hardware.camera2.CameraManager manager = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+            for (String id : manager.getCameraIdList()) {
+                android.hardware.camera2.CameraCharacteristics chars = manager.getCameraCharacteristics(id);
+                Boolean flash = chars.get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer facing = chars.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING);
+                if (Boolean.TRUE.equals(flash) && facing != null && facing == android.hardware.camera2.CameraCharacteristics.LENS_FACING_BACK) {
+                    manager.setTorchMode(id, enabled); showResponse(enabled ? "Feneri açtım." : "Feneri kapattım."); return;
+                }
+            }
+            showResponse("Fener bulunamadı.");
+        } catch (Exception e) { showResponse("Fener kontrolü yapılamadı."); }
+    }
+    private void openSettings(String action, String message) {
+        try { startActivity(new Intent(action)); showResponse(message); }
+        catch (Exception e) { showResponse("Bu ayar ekranı açılamadı."); }
+    }
+    private void launchAppByName(String requested) {
+        android.content.pm.PackageManager pm = getPackageManager();
+        for (android.content.pm.ApplicationInfo info : pm.getInstalledApplications(0)) {
+            String label = pm.getApplicationLabel(info).toString();
+            if (label.equalsIgnoreCase(requested) || label.toLowerCase(Locale.ROOT).contains(requested.toLowerCase(Locale.ROOT))) {
+                Intent launch = pm.getLaunchIntentForPackage(info.packageName);
+                if (launch != null) { startActivity(launch); showResponse(label + " uygulamasını açıyorum."); return; }
+            }
+        }
+        showResponse(requested + " uygulamasını bulamadım.");
+    }
+    private void pickContactToCall() {
+        try { startActivityForResult(new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), CONTACT_PICKER_REQUEST); }
+        catch (Exception e) { showResponse("Kişiler açılamadı."); }
+    }
+
     private void sendMessage() {
 
         String message = messageInput.getText()
@@ -594,6 +656,31 @@ public class MainActivity extends Activity {
                     lower.contains("göster") || lower.contains("goster"))) {
             openAlarms();
             return;
+        } else if (lower.contains("kişiyi ara") || lower.contains("kisiyi ara") ||
+                   lower.equals("birini ara") || lower.equals("ara")) {
+            pickContactToCall();
+            return;
+        } else if (lower.contains("sesi kıs") || lower.contains("sesi kis") ||
+                   lower.contains("sesini kıs") || lower.contains("sesini kis")) {
+            changeVolume(-1); return;
+        } else if (lower.contains("sesi aç") || lower.contains("sesi ac") ||
+                   lower.contains("sesini aç") || lower.contains("sesini ac")) {
+            changeVolume(1); return;
+        } else if (lower.contains("sessize al") || lower.contains("sesi kapat")) {
+            muteMedia(); return;
+        } else if (lower.contains("feneri aç") || lower.contains("feneri ac")) {
+            toggleTorch(true); return;
+        } else if (lower.contains("feneri kapat")) {
+            toggleTorch(false); return;
+        } else if (lower.contains("wifi ayar") || lower.contains("wi-fi ayar") ||
+                   lower.contains("internet ayar")) {
+            openSettings(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY, "İnternet ayarlarını açıyorum."); return;
+        } else if (lower.contains("bluetooth ayar")) {
+            openSettings(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth ayarlarını açıyorum."); return;
+        } else if (lower.contains("parlaklık")) {
+            openSettings(android.provider.Settings.Panel.ACTION_BRIGHTNESS, "Parlaklık ayarlarını açıyorum."); return;
+        } else if (lower.startsWith("uygulamayı aç ") || lower.startsWith("uygulamayi ac ")) {
+            launchAppByName(message.substring(message.lastIndexOf(' ') + 1).trim()); return;
         } else if (lower.contains("merhaba") || lower.contains("selam")) {
             response = "Merhaba! Ben Luna. 🌸";
         } else if (lower.contains("adın ne")) {
