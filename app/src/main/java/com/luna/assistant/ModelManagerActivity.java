@@ -12,7 +12,7 @@ import java.net.URL;
 public class ModelManagerActivity extends Activity {
     // AI initialization is handled automatically by MainActivity on launch.
 
-    private static final String MODEL_NAME = "Qwen3-1.7B-Q3_K_M.gguf";
+    private static final String MODEL_NAME = "Qwen3-1.7B-IQ4_XS.gguf";
     private static final String MODEL_URL =
         "https://huggingface.co/tensorblock/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q3_K_M.gguf";
 
@@ -49,7 +49,7 @@ public class ModelManagerActivity extends Activity {
         root.addView(title);
 
         TextView description = new TextView(this);
-        description.setText("Daha güçlü Qwen3 1.7B modeli yaklaşık 1,1 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
+        description.setText("Daha güçlü Qwen3 1.7B modeli yaklaşık 1,2 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
         description.setTextSize(15);
         description.setTextColor(darkText);
         root.addView(description);
