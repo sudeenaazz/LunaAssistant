@@ -1,0 +1,371 @@
+
+package com.luna.assistant;
+
+import android.Manifest;
+import android.app.Activity;
+import android.os.Bundle;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.RecognitionListener;
+import android.speech.tts.TextToSpeech;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
+import java.util.ArrayList;
+import java.util.Locale;
+
+public class MainActivity extends Activity {
+
+    private LinearLayout chatLayout;
+    private EditText messageInput;
+    private ScrollView scrollView;
+    private SpeechRecognizer speechRecognizer;
+    private TextToSpeech tts;
+
+    private final int AUDIO_PERMISSION = 100;
+
+    private int pink = Color.rgb(199, 109, 149);
+    private int background = Color.rgb(255, 247, 250);
+    private int darkText = Color.rgb(81, 55, 70);
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        getWindow().setStatusBarColor(background);
+        getWindow().setNavigationBarColor(background);
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        );
+
+        createInterface();
+        initializeVoice();
+
+        addMessage("Merhaba! Ben Luna. 🌸", false);
+    }
+
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(radius);
+        return drawable;
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setTypeface(Typeface.DEFAULT);
+        return view;
+    }
+
+    private void createInterface() {
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(20, 20, 20, 12);
+        root.setBackgroundColor(background);
+
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(8, 12, 8, 18);
+
+        TextView logo = text("✿", 38, pink);
+        header.addView(logo);
+
+        LinearLayout titleBox = new LinearLayout(this);
+        titleBox.setOrientation(LinearLayout.VERTICAL);
+        titleBox.setPadding(12, 0, 0, 0);
+
+        TextView title = text("Luna", 25, darkText);
+        title.setTypeface(null, Typeface.BOLD);
+
+        TextView subtitle = text(
+            "Your Personal AI Assistant",
+            12,
+            pink
+        );
+
+        titleBox.addView(title);
+        titleBox.addView(subtitle);
+
+        header.addView(titleBox);
+        root.addView(header);
+
+        // Chat area
+        scrollView = new ScrollView(this);
+
+        chatLayout = new LinearLayout(this);
+        chatLayout.setOrientation(LinearLayout.VERTICAL);
+        chatLayout.setPadding(4, 12, 4, 12);
+
+        scrollView.addView(chatLayout);
+
+        root.addView(scrollView,
+            new LinearLayout.LayoutParams(
+                -1, 0, 1
+            )
+        );
+
+        // Input area
+        LinearLayout inputArea = new LinearLayout(this);
+        inputArea.setGravity(Gravity.CENTER_VERTICAL);
+        inputArea.setPadding(5, 12, 5, 8);
+        inputArea.setBackground(rounded(Color.WHITE, 45));
+
+        messageInput = new EditText(this);
+        messageInput.setHint("Luna'ya bir şey sor...");
+        messageInput.setTextSize(14);
+        messageInput.setSingleLine(true);
+        messageInput.setBackgroundColor(Color.TRANSPARENT);
+        messageInput.setPadding(15, 12, 8, 12);
+
+        inputArea.addView(messageInput,
+            new LinearLayout.LayoutParams(0, -2, 1)
+        );
+
+        Button micButton = new Button(this);
+        micButton.setText("🎙");
+        micButton.setTextSize(17);
+        micButton.setTextColor(pink);
+        micButton.setBackgroundColor(Color.TRANSPARENT);
+
+        micButton.setOnClickListener(v -> startListening());
+
+        inputArea.addView(micButton);
+
+        Button sendButton = new Button(this);
+        sendButton.setText("➤");
+        sendButton.setTextColor(Color.WHITE);
+        sendButton.setTextSize(19);
+        sendButton.setBackground(rounded(pink, 50));
+
+        sendButton.setOnClickListener(v -> sendMessage());
+
+        inputArea.addView(sendButton);
+
+        root.addView(inputArea);
+
+        setContentView(root);
+    }
+
+    private void addMessage(String message, boolean user) {
+
+        TextView bubble = text(
+            message,
+            15,
+            darkText
+        );
+
+        bubble.setPadding(17, 13, 17, 13);
+        bubble.setBackground(rounded(
+            user ? 0xFFF2D5E1 : Color.WHITE,
+            28
+        ));
+
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(
+                -2, -2
+            );
+
+        params.setMargins(
+            user ? 55 : 5,
+            8,
+            user ? 5 : 55,
+            8
+        );
+
+        params.gravity = user ?
+            Gravity.RIGHT : Gravity.LEFT;
+
+        chatLayout.addView(bubble, params);
+
+        scrollView.post(() ->
+            scrollView.fullScroll(View.FOCUS_DOWN)
+        );
+    }
+
+    private void sendMessage() {
+
+        String message = messageInput.getText()
+            .toString().trim();
+
+        if (message.isEmpty()) return;
+
+        addMessage(message, true);
+        messageInput.setText("");
+
+        processCommand(message);
+    }
+
+    private void processCommand(String message) {
+
+        String lower = message.toLowerCase(Locale.ROOT);
+
+        String response;
+
+        if (lower.contains("merhaba") ||
+            lower.contains("selam")) {
+
+            response = "Merhaba! Seninle konuşmak çok güzel. 🌸";
+
+        } else if (lower.contains("adın ne")) {
+
+            response = "Ben Luna, kişisel yapay zekâ asistanınım.";
+
+        } else if (lower.contains("nasılsın")) {
+
+            response = "İyiyim! Sana nasıl yardımcı olabilirim?";
+
+        } else if (lower.contains("saat kaç")) {
+
+            response = "Telefonunun saatine bakabilirsin. Saat: " +
+                java.text.DateFormat.getTimeInstance()
+                .format(new java.util.Date());
+
+        } else {
+
+            response = "Seni anladım! Yapay zekâ bağlantım " +
+                "henüz kurulmadı. Bir sonraki aşamada " +
+                "sorularını akıllıca cevaplamayı öğreneceğim. 🌷";
+        }
+
+        addMessage(response, false);
+        speak(response);
+    }
+
+    private void initializeVoice() {
+
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                tts.setLanguage(new Locale("tr", "TR"));
+            }
+        });
+
+    }
+
+    private void startListening() {
+
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+            != PackageManager.PERMISSION_GRANTED) {
+
+            requestPermissions(
+                new String[]{Manifest.permission.RECORD_AUDIO},
+                AUDIO_PERMISSION
+            );
+
+            return;
+        }
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            addMessage(
+                "Bu telefonda ses tanıma hizmeti bulunamadı.",
+                false
+            );
+            return;
+        }
+
+        if (speechRecognizer != null) {
+            speechRecognizer.destroy();
+        }
+
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+
+        speechRecognizer.setRecognitionListener(
+            new RecognitionListener() {
+
+                @Override
+                public void onReadyForSpeech(Bundle params) {}
+
+                @Override
+                public void onBeginningOfSpeech() {}
+
+                @Override
+                public void onRmsChanged(float rmsdB) {}
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {}
+
+                @Override
+                public void onEndOfSpeech() {}
+
+                @Override
+                public void onError(int error) {
+                    addMessage(
+                        "Sesini anlayamadım. Tekrar deneyebilirsin.",
+                        false
+                    );
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+
+                    ArrayList<String> matches =
+                        results.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        );
+
+                    if (matches != null && !matches.isEmpty()) {
+                        messageInput.setText(matches.get(0));
+                        sendMessage();
+                    }
+                }
+
+                @Override
+                public void onPartialResults(Bundle results) {}
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {}
+            }
+        );
+
+        Intent intent = new Intent(
+            RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+        );
+
+        intent.putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        );
+
+        intent.putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE,
+            "tr-TR"
+        );
+
+        speechRecognizer.startListening(intent);
+    }
+
+    private void speak(String message) {
+        if (tts != null) {
+            tts.speak(
+                message,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "luna_response"
+            );
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+
+        if (speechRecognizer != null) {
+            speechRecognizer.destroy();
+        }
+
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+
+        super.onDestroy();
+    }
+}
