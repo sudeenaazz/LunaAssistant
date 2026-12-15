@@ -25,6 +25,7 @@ import android.media.AudioManager;
 import android.provider.ContactsContract;
 
 import java.util.ArrayList;
+import java.io.*;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -85,6 +86,54 @@ public class MainActivity extends Activity {
         if (!restoreChatHistory()) {
             addMessage("Merhaba! Ben Luna. 🌸", false);
         }
+        prepareAndStartAi();
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void prepareAndStartAi() {
+        if (LocalAiEngine.isReady()) return;
+        File model = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf");
+        if (model.exists() && model.length() >= 400L * 1024L * 1024L) {
+            initializeAiModel(model);
+            return;
+        }
+        addMessage("Luna hazırlanıyor... Yapay zekâ modeli ilk açılışta hazırlanıyor. 🌸", false);
+        new Thread(() -> {
+            File temporary = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf.starting");
+            try (InputStream in = new BufferedInputStream(getAssets().open("Qwen3-0.6B-Q4_0.gguf"));
+                 FileOutputStream out = new FileOutputStream(temporary)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                out.flush();
+                if (temporary.length() < 400L * 1024L * 1024L) {
+                    throw new IOException("Model dosyası eksik görünüyor.");
+                }
+                if (model.exists()) model.delete();
+                if (!temporary.renameTo(model)) throw new IOException("Model dosyası kaydedilemedi.");
+                runOnUiThread(() -> initializeAiModel(model));
+            } catch (Exception e) {
+                temporary.delete();
+                runOnUiThread(() -> addMessage("Yapay zekâ otomatik başlatılamadı: " +
+                    e.getMessage() + " Model bilgisi bölümünü kontrol edebilirsin.", false));
+            }
+        }).start();
+    }
+
+    private void initializeAiModel(File model) {
+        if (LocalAiEngine.isReady()) return;
+        LocalAiEngine.initialize(model.getAbsolutePath(), getCacheDir().getAbsolutePath(),
+            new LocalAiEngine.Callback() {
+                @Override public void onSuccess(String result) {
+                    addMessage("Luna hazır! Artık sohbet edebilirsin. 🌸", false);
+                }
+                @Override public void onError(String error) {
+                    addMessage("Luna başlatılamadı: " + error, false);
+                }
+            });
     }
 
     private GradientDrawable rounded(int color, int radius) {
@@ -264,7 +313,8 @@ public class MainActivity extends Activity {
         messageInput.setTextSize(14);
         messageInput.setSingleLine(true);
         messageInput.setBackgroundColor(Color.TRANSPARENT);
-        messageInput.setPadding(15, 12, 8, 12);
+        messageInput.setPadding(10, 8, 4, 8);
+        messageInput.setMinWidth(0);
 
         inputArea.addView(
             messageInput,
@@ -274,34 +324,57 @@ public class MainActivity extends Activity {
         // DOSYA / FOTOĞRAF EKLE
         Button attachButton = new Button(this);
         attachButton.setText("＋");
-        attachButton.setTextSize(20);
+        attachButton.setTextSize(19);
         attachButton.setTextColor(pink);
+        attachButton.setAllCaps(false);
+        attachButton.setMinWidth(0);
+        attachButton.setMinimumWidth(0);
+        attachButton.setMinHeight(0);
+        attachButton.setMinimumHeight(0);
+        attachButton.setPadding(0, 0, 0, 0);
         attachButton.setBackgroundColor(Color.TRANSPARENT);
         attachButton.setOnClickListener(v -> openFilePicker());
-        inputArea.addView(attachButton);
+        inputArea.addView(attachButton, new LinearLayout.LayoutParams(dp(36), dp(44)));
         Button cameraButton = new Button(this);
         cameraButton.setText("📷");
+        cameraButton.setTextSize(17);
         cameraButton.setTextColor(pink);
+        cameraButton.setAllCaps(false);
+        cameraButton.setMinWidth(0);
+        cameraButton.setMinimumWidth(0);
+        cameraButton.setMinHeight(0);
+        cameraButton.setMinimumHeight(0);
+        cameraButton.setPadding(0, 0, 0, 0);
         cameraButton.setBackgroundColor(Color.TRANSPARENT);
         cameraButton.setOnClickListener(v -> openCamera());
-        inputArea.addView(cameraButton);
+        inputArea.addView(cameraButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
 
         // MICROPHONE
         Button micButton = new Button(this);
         micButton.setText("🎙");
         micButton.setTextSize(17);
         micButton.setTextColor(pink);
+        micButton.setAllCaps(false);
+        micButton.setMinWidth(0);
+        micButton.setMinimumWidth(0);
+        micButton.setMinHeight(0);
+        micButton.setMinimumHeight(0);
+        micButton.setPadding(0, 0, 0, 0);
         micButton.setBackgroundColor(Color.TRANSPARENT);
-
         micButton.setOnClickListener(v -> startListening());
-
-        inputArea.addView(micButton);
+        inputArea.addView(micButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
 
         // SEND
         Button sendButton = new Button(this);
         sendButton.setText("➤");
         sendButton.setTextColor(Color.WHITE);
-        sendButton.setTextSize(19);
+        sendButton.setTextSize(18);
+        sendButton.setAllCaps(false);
+        sendButton.setMinWidth(0);
+        sendButton.setMinimumWidth(0);
+        sendButton.setMinHeight(0);
+        sendButton.setMinimumHeight(0);
+        sendButton.setPadding(0, 0, 0, 0);
         sendButton.setBackground(rounded(pink, 50));
 
         sendButton.setOnClickListener(v -> {
@@ -309,7 +382,7 @@ public class MainActivity extends Activity {
             sendMessage();
         });
 
-        inputArea.addView(sendButton);
+        inputArea.addView(sendButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         root.addView(inputArea);
 
