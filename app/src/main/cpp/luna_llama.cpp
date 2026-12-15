@@ -73,11 +73,11 @@ Java_com_luna_assistant_LocalAiEngine_nativeInitialize(
     }
 
     llama_context_params context_params = llama_context_default_params();
-    context_params.n_ctx = 1024;
+    context_params.n_ctx = 768;
     context_params.n_batch = 128;
     context_params.n_ubatch = 128;
-    context_params.n_threads = 2;
-    context_params.n_threads_batch = 2;
+    context_params.n_threads = 4;
+    context_params.n_threads_batch = 4;
 
     g_context = llama_init_from_model(g_model, context_params);
     if (!g_context) {
@@ -116,10 +116,11 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     std::string prompt =
         "<|im_start|>system\n"
         "Sen Luna adında, Türkçe konuşan, nazik ve yardımcı bir çevrimdışı asistansın. "
-        "Yanıtlarını açık, doğru ve kısa ver. Bilmediğin konularda bunu dürüstçe söyle. "
-        "Gizli düşünce adımlarını açıklama; doğrudan yanıt ver.\n"
+        "Yanıtlarını Türkçe, açık ve kısa ver. Genellikle 1-3 cümle yeterlidir. "
+        "Basit sorulara doğrudan cevap ver. Uzun düşünme veya açıklama yapma. "
+        "Bilmediğin konularda dürüstçe söyle.\n"
         "<|im_end|>\n"
-        "<|im_start|>user\n" + std::string(input) +
+        "<|im_start|>user\n" + std::string(input) + " /no_think" +
         "\n<|im_end|>\n<|im_start|>assistant\n";
 
     env->ReleaseStringUTFChars(user_text, input);
@@ -145,17 +146,28 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     }
     tokens.resize(static_cast<size_t>(token_count));
 
+    if (tokens.size() > 128) {
+        return env->NewStringUTF("Mesaj çok uzun. Daha kısa sorabilir misin?");
+    }
+    llama_batch_ext_clear(g_batch);
     for (size_t i = 0; i < tokens.size(); ++i) {
-        const bool last = (i + 1 == tokens.size());
-        if (!decode_token(tokens[i], g_position, last)) {
+        const int index = llama_batch_ext_add_token(g_batch, 0, tokens[i]);
+        const llama_pos position = static_cast<llama_pos>(i);
+        if (index < 0 ||
+            !llama_batch_ext_set_pos(g_batch, index, &position) ||
+            !llama_batch_ext_set_output_logits(g_batch, index, i + 1 == tokens.size())) {
             llama_memory_clear(llama_get_memory(g_context), true);
             return env->NewStringUTF("Mesaj işlenirken bir hata oluştu.");
         }
-        ++g_position;
     }
+    if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, g_batch) != 0) {
+        llama_memory_clear(llama_get_memory(g_context), true);
+        return env->NewStringUTF("Mesaj işlenirken bir hata oluştu.");
+    }
+    g_position = static_cast<llama_pos>(tokens.size());
 
     std::string answer;
-    for (int i = 0; i < 160 && g_position < 1020; ++i) {
+    for (int i = 0; i < 96 && g_position < 760; ++i) {
         const llama_token next = llama_sampler_sample(g_sampler, g_context, -1);
         llama_sampler_accept(g_sampler, next);
         if (llama_vocab_is_eog(vocab, next)) break;
