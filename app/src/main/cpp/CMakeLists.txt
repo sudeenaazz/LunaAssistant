@@ -6,6 +6,10 @@ include(FetchContent)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(ANDROID)
+    set(ANDROID_PLATFORM android-28)
+endif()
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -22,7 +26,6 @@ FetchContent_Declare(
     llama_cpp
     GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
     GIT_TAG 08c00f2becc85024ef5cb4d705e402bf9a65b0a0
-    GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(llama_cpp)
 
