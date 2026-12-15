@@ -1,12 +1,5 @@
-package com.luna.assistant
 
-import com.google.ai.edge.litertlm.Backend
-import com.google.ai.edge.litertlm.Engine
-import com.google.ai.edge.litertlm.EngineConfig
-import com.google.ai.edge.litertlm.Conversation
-import com.google.ai.edge.litertlm.ConversationConfig
-import com.google.ai.edge.litertlm.Contents
-import java.util.concurrent.Executors
+package com.luna.assistant
 
 object LocalAiEngine {
 
@@ -15,54 +8,15 @@ object LocalAiEngine {
         fun onError(error: String)
     }
 
-    private val executor = Executors.newSingleThreadExecutor()
-
-    private var engine: Engine? = null
-    private var conversation: Conversation? = null
-
     @JvmStatic
     fun initialize(
         modelPath: String,
         cachePath: String,
         callback: Callback
     ) {
-        executor.execute {
-            try {
-                if (conversation == null) {
-
-                    val newEngine = Engine(
-                        EngineConfig(
-                            modelPath = modelPath,
-                            backend = Backend.CPU(),
-                            cacheDir = cachePath
-                        )
-                    )
-
-                    newEngine.initialize()
-
-                    val newConversation =
-                        newEngine.createConversation(
-                            ConversationConfig(
-                                systemInstruction = Contents.of(
-                                    "Sen Luna adında, Türkçe konuşan yardımcı bir yapay zekâ asistanısın. Nazik, açık ve anlaşılır cevaplar ver."
-                                )
-                            )
-                        )
-
-                    engine = newEngine
-                    conversation = newConversation
-                }
-
-                callback.onSuccess(
-                    "Luna çevrimdışı yapay zekâya hazır! 🌸"
-                )
-
-            } catch (e: Exception) {
-                callback.onError(
-                    e.message ?: "Model başlatılamadı."
-                )
-            }
-        }
+        callback.onError(
+            "Çevrimdışı yapay zekâ motoru şu anda devre dışı."
+        )
     }
 
     @JvmStatic
@@ -70,43 +24,16 @@ object LocalAiEngine {
         prompt: String,
         callback: Callback
     ) {
-        executor.execute {
-            try {
-                val activeConversation = conversation
-                    ?: throw IllegalStateException(
-                        "Önce yapay zekâ modelini başlatmalısın."
-                    )
-
-                val response = activeConversation.sendMessage(prompt)
-
-                // LiteRT-LM Message nesnesini metne dönüştür.
-                callback.onSuccess(response.toString())
-
-            } catch (e: Exception) {
-                callback.onError(
-                    e.message ?: "Yanıt oluşturulamadı."
-                )
-            }
-        }
+        callback.onError(
+            "Yapay zekâ motoru henüz başlatılmadı."
+        )
     }
 
     @JvmStatic
-    fun isReady(): Boolean {
-        return conversation != null
-    }
+    fun isReady(): Boolean = false
 
     @JvmStatic
     fun close() {
-        executor.execute {
-            try {
-                conversation?.close()
-                conversation = null
-
-                engine?.close()
-                engine = null
-
-            } catch (_: Exception) {
-            }
-        }
+        // Şimdilik yapılacak işlem yok.
     }
 }
