@@ -5,17 +5,14 @@ import android.content.Context;
 import android.media.MediaRecorder;
 
 import java.io.File;
-import java.io.IOException;
 
 public class VoiceSampleRecorder {
 
-    private final Context context;
     private MediaRecorder recorder;
-    private File profileFolder;
-    private int currentSample = 0;
+    private final File profileFolder;
+    private File currentFile;
 
     public VoiceSampleRecorder(Context context) {
-        this.context = context.getApplicationContext();
 
         profileFolder = new File(
             context.getFilesDir(),
@@ -29,16 +26,19 @@ public class VoiceSampleRecorder {
 
     public boolean startRecording() {
 
-        if (recorder != null) return false;
+        if (recorder != null) {
+            return false;
+        }
 
-        currentSample++;
+        int sampleNumber = getSampleCount() + 1;
 
-        File output = new File(
+        currentFile = new File(
             profileFolder,
-            "sample_" + currentSample + ".m4a"
+            "sample_" + sampleNumber + ".m4a"
         );
 
         try {
+
             recorder = new MediaRecorder();
 
             recorder.setAudioSource(
@@ -55,7 +55,10 @@ public class VoiceSampleRecorder {
 
             recorder.setAudioSamplingRate(16000);
             recorder.setAudioEncodingBitRate(64000);
-            recorder.setOutputFile(output.getAbsolutePath());
+
+            recorder.setOutputFile(
+                currentFile.getAbsolutePath()
+            );
 
             recorder.prepare();
             recorder.start();
@@ -65,66 +68,86 @@ public class VoiceSampleRecorder {
         } catch (Exception e) {
 
             releaseRecorder();
-            output.delete();
+
+            if (currentFile != null) {
+                currentFile.delete();
+            }
+
             return false;
         }
     }
 
     public boolean stopRecording() {
 
-        if (recorder == null) return false;
+        if (recorder == null) {
+            return false;
+        }
+
+        boolean success = false;
 
         try {
             recorder.stop();
-            recorder.reset();
-            recorder.release();
-            recorder = null;
-
-            return true;
+            success = true;
 
         } catch (RuntimeException e) {
+            success = false;
 
+        } finally {
             releaseRecorder();
-            return false;
         }
+
+        if (!success && currentFile != null) {
+            currentFile.delete();
+        }
+
+        return success;
     }
 
     public int getSampleCount() {
+
         File[] files = profileFolder.listFiles();
 
-        return files == null ? 0 : files.length;
+        if (files == null) {
+            return 0;
+        }
+
+        int count = 0;
+
+        for (File file : files) {
+            if (file.isFile() &&
+                file.getName().endsWith(".m4a")) {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public void deleteProfile() {
 
-        stopIfRecording();
+        if (recorder != null) {
+            stopRecording();
+        }
 
         File[] files = profileFolder.listFiles();
 
         if (files != null) {
             for (File file : files) {
-                file.delete();
+                if (file.isFile()) {
+                    file.delete();
+                }
             }
-        }
-
-        currentSample = 0;
-    }
-
-    private void stopIfRecording() {
-        if (recorder != null) {
-            try {
-                recorder.stop();
-            } catch (Exception ignored) {}
-
-            releaseRecorder();
         }
     }
 
     private void releaseRecorder() {
+
         if (recorder != null) {
+
             try {
                 recorder.reset();
                 recorder.release();
+
             } catch (Exception ignored) {}
 
             recorder = null;
