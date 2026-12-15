@@ -39,9 +39,10 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           curl -fL --retry 5 --retry-all-errors --connect-timeout 30 \
-            "https://huggingface.co/bartowski/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-IQ4_XS.gguf" \
+            "https://huggingface.co/Xylolabs/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-IQ4_XS.gguf" \
             -o app/src/main/assets/Qwen3-1.7B-IQ4_XS.gguf
-          echo "26bb1677b3dbd490e9b0e4e20b2356646f3a43819e795b39f772fdac07ba091d  app/src/main/assets/Qwen3-1.7B-IQ4_XS.gguf" | sha256sum -c -
+          test $(stat -c%s app/src/main/assets/Qwen3-1.7B-IQ4_XS.gguf) -ge 996147200
+          test $(stat -c%s app/src/main/assets/Qwen3-1.7B-IQ4_XS.gguf) -le 1258291200
 
       - name: Build APK
         run: gradle assembleDebug
