@@ -394,41 +394,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != FILE_PICKER_REQUEST || resultCode != RESULT_OK ||
-            data == null || data.getData() == null) return;
-
-        Uri uri = data.getData();
-        try {
-            getContentResolver().takePersistableUriPermission(
-                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Exception ignored) {}
-
-        String name = "Seçilen dosya";
-        Cursor cursor = null;
-        try {
-            cursor = getContentResolver().query(
-                uri, null, null, null, null);
-            if (cursor != null && cursor.moveToFirst()) {
-                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (index >= 0) name = cursor.getString(index);
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (cursor != null) cursor.close();
-        }
-
-        String mime = getContentResolver().getType(uri);
-        addMessage("📎 Eklendi: " + name, true);
-
-        if (mime != null && mime.startsWith("image/")) {
-            addMessage("Fotoğraf seçildi. Fotoğrafı görüntüleyip analiz etme özelliği henüz bağlanmadı; bunun için görüntü destekli bir model ekleyeceğiz.", false);
-        } else {
-            addMessage("Dosya seçildi. Dosya içeriğini Luna'ya okutma özelliğini sonraki aşamada ekleyeceğiz.", false);
-        }
-    }
 
     private void openCamera() {
         Intent intent = new Intent("android.media.action.IMAGE_CAPTURE");
