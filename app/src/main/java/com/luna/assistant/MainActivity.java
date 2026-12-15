@@ -15,6 +15,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.RecognitionListener;
 import android.speech.tts.TextToSpeech;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -42,6 +43,7 @@ public class MainActivity extends Activity {
 
     private final int AUDIO_PERMISSION = 100;
     private final int FILE_PICKER_REQUEST = 201;
+    private final int CAMERA_REQUEST = 202;
 
     private final int pink = Color.rgb(199, 109, 149);
     private final int background = Color.rgb(255, 247, 250);
@@ -268,6 +270,12 @@ public class MainActivity extends Activity {
         attachButton.setBackgroundColor(Color.TRANSPARENT);
         attachButton.setOnClickListener(v -> openFilePicker());
         inputArea.addView(attachButton);
+        Button cameraButton = new Button(this);
+        cameraButton.setText("📷");
+        cameraButton.setTextColor(pink);
+        cameraButton.setBackgroundColor(Color.TRANSPARENT);
+        cameraButton.setOnClickListener(v -> openCamera());
+        inputArea.addView(cameraButton);
 
         // MICROPHONE
         Button micButton = new Button(this);
@@ -422,6 +430,58 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openCamera() {
+        Intent intent = new Intent("android.media.action.IMAGE_CAPTURE");
+        if (intent.resolveActivity(getPackageManager()) != null) startActivityForResult(intent, CAMERA_REQUEST);
+        else addMessage("Kamera uygulaması bulunamadı.", false);
+    }
+
+    private void showBitmap(Bitmap bitmap) {
+        if (bitmap == null) { addMessage("Fotoğraf alınamadı.", false); return; }
+        ImageView image = new ImageView(this);
+        image.setImageBitmap(bitmap);
+        image.setAdjustViewBounds(true);
+        image.setMaxHeight(420);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(5, 8, 55, 8);
+        chatLayout.addView(image, p);
+        addMessage("📷 Kameradan fotoğraf eklendi. Nesne tanıma henüz eklenmedi.", true);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CAMERA_REQUEST && resultCode == RESULT_OK && data != null) {
+            Object value = data.getExtras() == null ? null : data.getExtras().get("data");
+            if (value instanceof Bitmap) showBitmap((Bitmap) value);
+        } else if (requestCode == FILE_PICKER_REQUEST && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            String name = "Seçilen dosya";
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(uri, null, null, null, null);
+                if (cursor != null && cursor.moveToFirst()) {
+                    int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (index >= 0) name = cursor.getString(index);
+                }
+            } catch (Exception ignored) {
+            } finally { if (cursor != null) cursor.close(); }
+            String mime = getContentResolver().getType(uri);
+            addMessage("📎 Eklendi: " + name, true);
+            if (mime != null && mime.startsWith("image/")) {
+                ImageView image = new ImageView(this);
+                image.setImageURI(uri);
+                image.setAdjustViewBounds(true);
+                image.setMaxHeight(420);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+                p.setMargins(5, 8, 55, 8);
+                chatLayout.addView(image, p);
+                addMessage("Fotoğraf görüntülendi. Görseli yorumlayan model henüz eklenmedi.", false);
+            } else {
+                addMessage("Dosya seçildi. Bu sürüm dosyanın içeriğini henüz okuyamıyor.", false);
+            }
+        }
+    }
     private void sendMessage() {
 
         String message = messageInput.getText()
