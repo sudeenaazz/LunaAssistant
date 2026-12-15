@@ -32,6 +32,7 @@ public class ModelManagerActivity extends Activity {
         modelFile = new File(getFilesDir(), MODEL_NAME);
         createInterface();
         updateStatus();
+        copyBundledModelIfNeeded();
     }
 
     private void createInterface() {
@@ -109,6 +110,48 @@ public class ModelManagerActivity extends Activity {
             startButton.setEnabled(false);
             deleteButton.setEnabled(modelFile.exists());
         }
+    }
+
+    private void copyBundledModelIfNeeded() {
+        if (hasValidModel()) return;
+
+        downloadButton.setEnabled(false);
+        startButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        status.setText("Uygulamayla gelen model hazırlanıyor...");
+
+        new Thread(() -> {
+            File temporaryFile = new File(getFilesDir(), MODEL_NAME + ".bundled");
+            try (InputStream input = new BufferedInputStream(getAssets().open(MODEL_NAME));
+                 FileOutputStream output = new FileOutputStream(temporaryFile)) {
+                byte[] buffer = new byte[65536];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                output.flush();
+
+                long size = temporaryFile.length();
+                if (size < 400L * 1024L * 1024L || size > 500L * 1024L * 1024L) {
+                    throw new IOException("Uygulamadaki model dosyası eksik veya bozuk.");
+                }
+                if (modelFile.exists()) modelFile.delete();
+                if (!temporaryFile.renameTo(modelFile)) {
+                    throw new IOException("Model telefona kopyalanamadı.");
+                }
+                runOnUiThread(() -> {
+                    status.setText("Model hazır! Yapay zekâyı başlatabilirsin. 🌸");
+                    updateStatus();
+                });
+            } catch (Exception e) {
+                temporaryFile.delete();
+                runOnUiThread(() -> {
+                    status.setText("Hazır model açılamadı: " + e.getMessage());
+                    downloadButton.setEnabled(true);
+                    deleteButton.setEnabled(modelFile.exists());
+                });
+            }
+        }).start();
     }
 
     private void downloadModel() {
