@@ -49,7 +49,7 @@ public class ModelManagerActivity extends Activity {
         root.addView(title);
 
         TextView description = new TextView(this);
-        description.setText("Daha güçlü Qwen3 1.7B modeli yaklaşık 1,2 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
+        description.setText("Qwen3 1.7B modeli APK içine gömülüdür. İlk açılışta yaklaşık 1,2 GB dosya telefonuna otomatik kurulacaktır. Bunun için en az 1,3 GB boş alan gerekir.\n\nKurulumdan sonra sohbet tamamen cihazında çalışır; internet gerekmez.");
         description.setTextSize(15);
         description.setTextColor(darkText);
         root.addView(description);
