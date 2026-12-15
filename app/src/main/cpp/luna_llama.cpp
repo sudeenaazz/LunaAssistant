@@ -73,8 +73,9 @@ Java_com_luna_assistant_LocalAiEngine_nativeInitialize(
     }
 
     llama_context_params context_params = llama_context_default_params();
-    context_params.n_ctx = 768;
-    context_params.n_batch = 128;
+    // A13 gibi orta seviye telefonlarda bellek kullanımını sınırlı tut.
+    context_params.n_ctx = 1024;
+    context_params.n_batch = 256;
     context_params.n_ubatch = 128;
     context_params.n_threads = 4;
     context_params.n_threads_batch = 4;
@@ -90,7 +91,11 @@ Java_com_luna_assistant_LocalAiEngine_nativeInitialize(
     auto sampler_params = llama_sampler_chain_default_params();
     g_sampler = llama_sampler_chain_init(sampler_params);
     if (g_sampler) {
-        llama_sampler_chain_add(g_sampler, llama_sampler_init_greedy());
+        // Greedy yerine kontrollü çeşitlilik: daha doğal, daha az tekrarlı cevaplar.
+        llama_sampler_chain_add(g_sampler, llama_sampler_init_top_k(30));
+        llama_sampler_chain_add(g_sampler, llama_sampler_init_top_p(0.85f, 1));
+        llama_sampler_chain_add(g_sampler, llama_sampler_init_temp(0.7f));
+        llama_sampler_chain_add(g_sampler, llama_sampler_init_dist(42));
     }
 
     if (!g_batch || !g_sampler) {
@@ -115,13 +120,21 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
 
     std::string prompt =
         "<|im_start|>system\n"
-        "Sen Luna adında, Türkçe konuşan, nazik ve yardımcı bir çevrimdışı asistansın. "
-        "Yanıtlarını Türkçe, açık ve kısa ver. Genellikle 1-3 cümle yeterlidir. "
-        "Basit sorulara doğrudan cevap ver. Uzun düşünme veya açıklama yapma. "
-        "Bilmediğin konularda dürüstçe söyle.\n"
+        "Sen Luna adında, Türkçe konuşan, dikkatli ve yardımcı bir kişisel asistansın. "
+        "Her zaman doğal, anlaşılır ve doğru Türkçe kullan. Kullanıcının son mesajını "
+        "önceki konuşmalarla birlikte değerlendir; önceki mesajlarda verilen bilgileri "
+        "gerektiğinde hatırla ve aynı soruyu tekrar sorma. "
+        "Soruyu doğrudan yanıtla. Gerektiğinde adım adım açıkla ve örnek ver; "
+        "basit sorularda gereksiz uzatma. Kullanıcı bir şeyi anlamadıysa daha kolay "
+        "kelimelerle yeniden anlat. Bilmediğin veya emin olmadığın bilgiyi uydurma; "
+        "belirsizliği açıkça belirt ve gerekiyorsa kısa bir netleştirme sorusu sor. "
+        "Kendini çevrimdışı çalışan bir model olarak tanıtman gerekmedikçe bundan söz etme. "
+        "Telefonunda bir işlem yaptığını, internete baktığını veya dosyayı gördüğünü "
+        "gerçekten yapmadıysan iddia etme. Kullanıcıya karşı nazik, sakin ve yargılamayan "
+        "bir dil kullan.\n"
         "<|im_end|>\n"
-        "<|im_start|>user\n" + std::string(input) + " /no_think" +
-        "\n<|im_end|>\n<|im_start|>assistant\n";
+        "<|im_start|>user\n" + std::string(input) +
+        "\n/no_think\n<|im_end|>\n<|im_start|>assistant\n";
 
     env->ReleaseStringUTFChars(user_text, input);
 
@@ -141,14 +154,11 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
             vocab, prompt.c_str(), static_cast<int32_t>(prompt.size()),
             tokens.data(), static_cast<int32_t>(tokens.size()), false, true);
     }
-    if (token_count <= 0 || token_count > 900) {
-        return env->NewStringUTF("Mesaj çok uzun. Daha kısa bir şekilde sorabilir misin?");
+    if (token_count <= 0 || token_count > 512) {
+        return env->NewStringUTF("Konuşma biraz uzadı. Son sorunu daha kısa yazar mısın?");
     }
     tokens.resize(static_cast<size_t>(token_count));
 
-    if (tokens.size() > 128) {
-        return env->NewStringUTF("Mesaj çok uzun. Daha kısa sorabilir misin?");
-    }
     llama_batch_ext_clear(g_batch);
     for (size_t i = 0; i < tokens.size(); ++i) {
         const int index = llama_batch_ext_add_token(g_batch, 0, tokens[i]);
@@ -167,7 +177,7 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     g_position = static_cast<llama_pos>(tokens.size());
 
     std::string answer;
-    for (int i = 0; i < 96 && g_position < 760; ++i) {
+    for (int i = 0; i < 144 && g_position < 1000; ++i) {
         const llama_token next = llama_sampler_sample(g_sampler, g_context, -1);
         llama_sampler_accept(g_sampler, next);
         if (llama_vocab_is_eog(vocab, next)) break;
