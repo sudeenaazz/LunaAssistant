@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
 
     private void prepareAndStartAi() {
         if (LocalAiEngine.isReady()) return;
-        File model = new File(getFilesDir(), "Qwen3-1.7B-Q3_K_M.gguf");
+        File model = new File(getFilesDir(), "Qwen3-1.7B-IQ4_XS.gguf");
         long size = model.exists() ? model.length() : 0L;
         if (size >= 950L * 1024L * 1024L && size <= 1200L * 1024L * 1024L) {
             initializeAiModel(model);
