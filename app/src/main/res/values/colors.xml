@@ -1,0 +1,9 @@
+
+<resources>
+    <color name="luna_pink">#F5C6D9</color>
+    <color name="luna_dark_pink">#C76D95</color>
+    <color name="luna_light">#FFF7FA</color>
+    <color name="luna_white">#FFFFFF</color>
+    <color name="luna_text">#513746</color>
+    <color name="luna_gray">#8C7C85</color>
+</resources>
