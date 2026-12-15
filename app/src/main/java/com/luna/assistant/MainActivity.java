@@ -26,6 +26,10 @@ import java.util.ArrayList;
 import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.label.ImageLabel;
+import com.google.mlkit.vision.label.ImageLabeling;
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions;
 
 public class MainActivity extends Activity {
 
@@ -410,7 +414,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.setMargins(5, 8, 55, 8);
         chatLayout.addView(image, p);
-        addMessage("📷 Kameradan fotoğraf eklendi. Nesne tanıma henüz eklenmedi.", true);
+        addMessage("📷 Kameradan fotoğraf eklendi.", true);
+        analyzeBitmap(bitmap);
     }
 
     @Override
@@ -441,12 +446,52 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
                 p.setMargins(5, 8, 55, 8);
                 chatLayout.addView(image, p);
-                addMessage("Fotoğraf görüntülendi. Görseli yorumlayan model henüz eklenmedi.", false);
+                addMessage("Fotoğraf görüntülendi. Görsel analiz ediliyor...", false);
+                analyzeUri(uri);
             } else {
                 addMessage("Dosya seçildi. Bu sürüm dosyanın içeriğini henüz okuyamıyor.", false);
             }
         }
     }
+    private void analyzeBitmap(Bitmap bitmap) {
+        try {
+            runImageLabels(InputImage.fromBitmap(bitmap, 0));
+        } catch (Exception e) {
+            addMessage("Fotoğraf analiz edilemedi.", false);
+        }
+    }
+
+    private void analyzeUri(Uri uri) {
+        try {
+            runImageLabels(InputImage.fromFilePath(this, uri));
+        } catch (Exception e) {
+            addMessage("Fotoğraf açılamadı veya analiz edilemedi.", false);
+        }
+    }
+
+    private void runImageLabels(InputImage input) {
+        addMessage("Fotoğrafa bakıyorum... 🌸", false);
+        ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS).process(input)
+            .addOnSuccessListener(labels -> {
+                if (labels == null || labels.isEmpty()) {
+                    addMessage("Fotoğrafta tanıyabildiğim belirgin bir nesne bulamadım.", false);
+                    return;
+                }
+                StringBuilder result = new StringBuilder("Fotoğrafta şunları tanıdım: ");
+                int count = 0;
+                for (ImageLabel label : labels) {
+                    if (count >= 5) break;
+                    if (count > 0) result.append(", ");
+                    result.append(label.getText());
+                    count++;
+                }
+                result.append(".");
+                addMessage(result.toString(), false);
+            })
+            .addOnFailureListener(error ->
+                addMessage("Görsel tanıma modeli çalışmadı. İnternet bağlantını kontrol edip tekrar dene.", false));
+    }
+
     private void sendMessage() {
 
         String message = messageInput.getText()
