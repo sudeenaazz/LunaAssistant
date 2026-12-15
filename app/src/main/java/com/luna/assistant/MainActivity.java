@@ -539,6 +539,35 @@ public class MainActivity extends Activity {
                 addMessage("Görsel tanıma modeli çalışmadı. İnternet bağlantını kontrol edip tekrar dene.", false));
     }
 
+    private void openYouTube() {
+        try {
+            Intent app = getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
+            if (app != null) {
+                startActivity(app);
+            } else {
+                Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"));
+                startActivity(web);
+            }
+            showResponse("YouTube'u açıyorum. 🌸");
+        } catch (Exception e) {
+            showResponse("YouTube açılamadı. Telefonunda yüklü olduğundan emin ol.");
+        }
+    }
+
+    private void openAlarms() {
+        try {
+            Intent intent = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                startActivity(intent);
+            } else {
+                intent = new Intent(android.provider.AlarmClock.ACTION_SET_ALARM);
+                startActivity(intent);
+            }
+        } catch (Exception e) {
+            showResponse("Saat uygulaması açılamadı.");
+        }
+    }
+
     private void sendMessage() {
 
         String message = messageInput.getText()
@@ -557,7 +586,15 @@ public class MainActivity extends Activity {
         String lower = message.toLowerCase(Locale.ROOT);
         String response = null;
 
-        if (lower.contains("merhaba") || lower.contains("selam")) {
+        if (lower.contains("youtube") && (lower.contains("aç") || lower.contains("ac"))) {
+            openYouTube();
+            return;
+        } else if ((lower.contains("alarm") || lower.contains("alarım")) &&
+                   (lower.contains("aç") || lower.contains("ac") ||
+                    lower.contains("göster") || lower.contains("goster"))) {
+            openAlarms();
+            return;
+        } else if (lower.contains("merhaba") || lower.contains("selam")) {
             response = "Merhaba! Ben Luna. 🌸";
         } else if (lower.contains("adın ne")) {
             response = "Ben Luna, kişisel asistanınım.";
