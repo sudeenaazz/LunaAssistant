@@ -16,6 +16,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -24,14 +25,15 @@ public class MainActivity extends Activity {
     private LinearLayout chatLayout;
     private EditText messageInput;
     private ScrollView scrollView;
+
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech tts;
 
     private final int AUDIO_PERMISSION = 100;
 
-    private int pink = Color.rgb(199, 109, 149);
-    private int background = Color.rgb(255, 247, 250);
-    private int darkText = Color.rgb(81, 55, 70);
+    private final int pink = Color.rgb(199, 109, 149);
+    private final int background = Color.rgb(255, 247, 250);
+    private final int darkText = Color.rgb(81, 55, 70);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +41,7 @@ public class MainActivity extends Activity {
 
         getWindow().setStatusBarColor(background);
         getWindow().setNavigationBarColor(background);
+
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         );
@@ -61,7 +64,6 @@ public class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Typeface.DEFAULT);
         return view;
     }
 
@@ -72,7 +74,7 @@ public class MainActivity extends Activity {
         root.setPadding(20, 20, 20, 12);
         root.setBackgroundColor(background);
 
-        // Header
+        // HEADER
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(8, 12, 8, 18);
@@ -95,11 +97,29 @@ public class MainActivity extends Activity {
 
         titleBox.addView(title);
         titleBox.addView(subtitle);
-
         header.addView(titleBox);
+
         root.addView(header);
 
-        // Chat area
+        // SES AYARLARI BUTONU
+        Button settingsButton = new Button(this);
+        settingsButton.setText("⚙ Ses Ayarları");
+        settingsButton.setTextColor(pink);
+        settingsButton.setBackground(rounded(Color.WHITE, 30));
+
+        settingsButton.setOnClickListener(v -> {
+
+            Intent intent = new Intent(
+                MainActivity.this,
+                VoiceSettingsActivity.class
+            );
+
+            startActivity(intent);
+        });
+
+        root.addView(settingsButton);
+
+        // CHAT AREA
         scrollView = new ScrollView(this);
 
         chatLayout = new LinearLayout(this);
@@ -108,13 +128,14 @@ public class MainActivity extends Activity {
 
         scrollView.addView(chatLayout);
 
-        root.addView(scrollView,
+        root.addView(
+            scrollView,
             new LinearLayout.LayoutParams(
                 -1, 0, 1
             )
         );
 
-        // Input area
+        // MESSAGE AREA
         LinearLayout inputArea = new LinearLayout(this);
         inputArea.setGravity(Gravity.CENTER_VERTICAL);
         inputArea.setPadding(5, 12, 5, 8);
@@ -127,10 +148,12 @@ public class MainActivity extends Activity {
         messageInput.setBackgroundColor(Color.TRANSPARENT);
         messageInput.setPadding(15, 12, 8, 12);
 
-        inputArea.addView(messageInput,
+        inputArea.addView(
+            messageInput,
             new LinearLayout.LayoutParams(0, -2, 1)
         );
 
+        // MICROPHONE
         Button micButton = new Button(this);
         micButton.setText("🎙");
         micButton.setTextSize(17);
@@ -141,6 +164,7 @@ public class MainActivity extends Activity {
 
         inputArea.addView(micButton);
 
+        // SEND
         Button sendButton = new Button(this);
         sendButton.setText("➤");
         sendButton.setTextColor(Color.WHITE);
@@ -158,22 +182,19 @@ public class MainActivity extends Activity {
 
     private void addMessage(String message, boolean user) {
 
-        TextView bubble = text(
-            message,
-            15,
-            darkText
-        );
+        TextView bubble = text(message, 15, darkText);
 
         bubble.setPadding(17, 13, 17, 13);
-        bubble.setBackground(rounded(
-            user ? 0xFFF2D5E1 : Color.WHITE,
-            28
-        ));
+
+        bubble.setBackground(
+            rounded(
+                user ? 0xFFF2D5E1 : Color.WHITE,
+                28
+            )
+        );
 
         LinearLayout.LayoutParams params =
-            new LinearLayout.LayoutParams(
-                -2, -2
-            );
+            new LinearLayout.LayoutParams(-2, -2);
 
         params.setMargins(
             user ? 55 : 5,
@@ -214,11 +235,11 @@ public class MainActivity extends Activity {
         if (lower.contains("merhaba") ||
             lower.contains("selam")) {
 
-            response = "Merhaba! Seninle konuşmak çok güzel. 🌸";
+            response = "Merhaba! Ben Luna. 🌸";
 
         } else if (lower.contains("adın ne")) {
 
-            response = "Ben Luna, kişisel yapay zekâ asistanınım.";
+            response = "Ben Luna, kişisel asistanınım.";
 
         } else if (lower.contains("nasılsın")) {
 
@@ -226,15 +247,15 @@ public class MainActivity extends Activity {
 
         } else if (lower.contains("saat kaç")) {
 
-            response = "Telefonunun saatine bakabilirsin. Saat: " +
+            response = "Saat: " +
                 java.text.DateFormat.getTimeInstance()
                 .format(new java.util.Date());
 
         } else {
 
             response = "Seni anladım! Yapay zekâ bağlantım " +
-                "henüz kurulmadı. Bir sonraki aşamada " +
-                "sorularını akıllıca cevaplamayı öğreneceğim. 🌷";
+                "henüz kurulmadı. Yakında daha fazla " +
+                "komut yerine getirebileceğim. 🌷";
         }
 
         addMessage(response, false);
@@ -244,11 +265,11 @@ public class MainActivity extends Activity {
     private void initializeVoice() {
 
         tts = new TextToSpeech(this, status -> {
+
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(new Locale("tr", "TR"));
             }
         });
-
     }
 
     private void startListening() {
@@ -257,7 +278,9 @@ public class MainActivity extends Activity {
             != PackageManager.PERMISSION_GRANTED) {
 
             requestPermissions(
-                new String[]{Manifest.permission.RECORD_AUDIO},
+                new String[]{
+                    Manifest.permission.RECORD_AUDIO
+                },
                 AUDIO_PERMISSION
             );
 
@@ -276,7 +299,8 @@ public class MainActivity extends Activity {
             speechRecognizer.destroy();
         }
 
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        speechRecognizer =
+            SpeechRecognizer.createSpeechRecognizer(this);
 
         speechRecognizer.setRecognitionListener(
             new RecognitionListener() {
@@ -344,6 +368,7 @@ public class MainActivity extends Activity {
     }
 
     private void speak(String message) {
+
         if (tts != null) {
             tts.speak(
                 message,
