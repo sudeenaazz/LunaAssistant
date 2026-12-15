@@ -152,241 +152,126 @@ public class MainActivity extends Activity {
     }
 
     private void createInterface() {
-
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(20, 20, 20, 12);
+        root.setPadding(dp(12), dp(8), dp(12), dp(10));
         root.setBackgroundColor(background);
 
-        // HEADER
+        // Üst çubuk: sade sohbet başlığı ve ayarlar menüsü.
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(8, 12, 8, 18);
+        header.setPadding(dp(6), dp(8), dp(4), dp(10));
 
-        TextView logo = text("✿", 38, pink);
-        header.addView(logo);
-
-        LinearLayout titleBox = new LinearLayout(this);
-        titleBox.setOrientation(LinearLayout.VERTICAL);
-        titleBox.setPadding(12, 0, 0, 0);
-
-        TextView title = text("Luna", 25, darkText);
+        TextView title = text("Luna", 21, darkText);
         title.setTypeface(null, Typeface.BOLD);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
-        TextView subtitle = text(
-            "Your Personal AI Assistant",
-            12,
-            pink
-        );
-
-        titleBox.addView(title);
-        titleBox.addView(subtitle);
-        header.addView(titleBox);
-
+        TextView menuButton = text("⋯", 30, darkText);
+        menuButton.setGravity(Gravity.CENTER);
+        header.addView(menuButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        menuButton.setOnClickListener(v -> {
+            android.widget.PopupMenu menu = new android.widget.PopupMenu(MainActivity.this, menuButton);
+            menu.getMenu().add("Ses ayarları");
+            menu.getMenu().add("Yapay zekâ modeli");
+            menu.getMenu().add("Yanıt şekli");
+            menu.setOnMenuItemClickListener(item -> {
+                String choice = item.getTitle().toString();
+                if (choice.equals("Ses ayarları")) {
+                    startActivity(new Intent(MainActivity.this, VoiceSettingsActivity.class));
+                } else if (choice.equals("Yapay zekâ modeli")) {
+                    startActivity(new Intent(MainActivity.this, ModelManagerActivity.class));
+                } else {
+                    String[] modes = {"Otomatik yanıt", "Sesli yanıt", "Yazılı yanıt"};
+                    int selected = responseMode.equals("voice") ? 1 : responseMode.equals("text") ? 2 : 0;
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Luna'nın yanıt şekli")
+                        .setSingleChoiceItems(modes, selected, (dialog, which) -> {
+                            responseMode = which == 1 ? "voice" : which == 2 ? "text" : "auto";
+                            preferences.edit().putString("response_mode", responseMode).apply();
+                            dialog.dismiss();
+                        })
+                        .setNegativeButton("Kapat", null)
+                        .show();
+                }
+                return true;
+            });
+            menu.show();
+        });
         root.addView(header);
 
-        // SES AYARLARI
-        Button settingsButton = new Button(this);
-        settingsButton.setText("⚙ Ses Ayarları");
-        settingsButton.setTextColor(pink);
-        settingsButton.setBackground(rounded(Color.WHITE, 30));
-
-        settingsButton.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                MainActivity.this,
-                VoiceSettingsActivity.class
-            );
-            startActivity(intent);
-        });
-
-        root.addView(settingsButton);
-
-        // YAPAY ZEKÂ MODELİ
-        Button modelButton = new Button(this);
-        modelButton.setText("🌸 Yapay Zekâ Modeli");
-        modelButton.setTextColor(pink);
-        modelButton.setBackground(rounded(Color.WHITE, 30));
-
-        modelButton.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                MainActivity.this,
-                ModelManagerActivity.class
-            );
-            startActivity(intent);
-        });
-
-        root.addView(modelButton);
-
-        // YANIT MODU
-        TextView modeLabel = text(
-            "Luna'nın yanıt şekli",
-            14,
-            darkText
-        );
-
-        modeLabel.setPadding(8, 12, 8, 4);
-        root.addView(modeLabel);
-
-        Spinner responseSpinner = new Spinner(this);
-
-        String[] modes = {
-            "Otomatik yanıt",
-            "Sesli yanıt",
-            "Yazılı yanıt"
-        };
-
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
-            this,
-            android.R.layout.simple_spinner_item,
-            modes
-        );
-
-        adapter.setDropDownViewResource(
-            android.R.layout.simple_spinner_dropdown_item
-        );
-
-        responseSpinner.setAdapter(adapter);
-
-        if (responseMode.equals("voice")) {
-            responseSpinner.setSelection(1);
-        } else if (responseMode.equals("text")) {
-            responseSpinner.setSelection(2);
-        } else {
-            responseSpinner.setSelection(0);
-        }
-
-        responseSpinner.setOnItemSelectedListener(
-            new AdapterView.OnItemSelectedListener() {
-
-                @Override
-                public void onItemSelected(
-                    android.widget.AdapterView<?> parent,
-                    View view,
-                    int position,
-                    long id
-                ) {
-
-                    if (position == 0) {
-                        responseMode = "auto";
-                    } else if (position == 1) {
-                        responseMode = "voice";
-                    } else {
-                        responseMode = "text";
-                    }
-
-                    preferences.edit()
-                        .putString("response_mode", responseMode)
-                        .apply();
-                }
-
-                @Override
-                public void onNothingSelected(
-                    android.widget.AdapterView<?> parent
-                ) {}
-            }
-        );
-
-        root.addView(responseSpinner);
-
-        // CHAT AREA
+        // Sohbet alanı.
         scrollView = new ScrollView(this);
-
+        scrollView.setFillViewport(true);
         chatLayout = new LinearLayout(this);
         chatLayout.setOrientation(LinearLayout.VERTICAL);
-        chatLayout.setPadding(4, 12, 4, 12);
-
+        chatLayout.setPadding(dp(3), dp(12), dp(3), dp(12));
         scrollView.addView(chatLayout);
+        root.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        root.addView(
-            scrollView,
-            new LinearLayout.LayoutParams(-1, 0, 1)
-        );
-
-        // MESSAGE AREA
+        // ChatGPT benzeri alt mesaj yazma alanı; mevcut pembe palet korunur.
         LinearLayout inputArea = new LinearLayout(this);
         inputArea.setGravity(Gravity.CENTER_VERTICAL);
-        inputArea.setPadding(5, 12, 5, 8);
-        inputArea.setBackground(rounded(Color.WHITE, 45));
+        inputArea.setPadding(dp(5), dp(4), dp(5), dp(4));
+        inputArea.setBackground(rounded(Color.WHITE, dp(28)));
 
         messageInput = new EditText(this);
-        messageInput.setHint("Luna'ya bir şey sor...");
-        messageInput.setTextSize(14);
-        messageInput.setSingleLine(true);
+        messageInput.setHint("Luna'ya mesaj gönder");
+        messageInput.setTextSize(15);
+        messageInput.setSingleLine(false);
+        messageInput.setMaxLines(4);
         messageInput.setBackgroundColor(Color.TRANSPARENT);
-        messageInput.setPadding(10, 8, 4, 8);
+        messageInput.setPadding(dp(10), dp(9), dp(4), dp(9));
         messageInput.setMinWidth(0);
+        messageInput.setTextColor(darkText);
+        messageInput.setHintTextColor(0xFFAA929F);
+        inputArea.addView(messageInput, new LinearLayout.LayoutParams(0, -2, 1));
 
-        inputArea.addView(
-            messageInput,
-            new LinearLayout.LayoutParams(0, -2, 1)
-        );
-
-        // DOSYA / FOTOĞRAF EKLE
-        Button attachButton = new Button(this);
-        attachButton.setText("＋");
-        attachButton.setTextSize(19);
-        attachButton.setTextColor(pink);
-        attachButton.setAllCaps(false);
-        attachButton.setMinWidth(0);
-        attachButton.setMinimumWidth(0);
-        attachButton.setMinHeight(0);
-        attachButton.setMinimumHeight(0);
-        attachButton.setPadding(0, 0, 0, 0);
-        attachButton.setBackgroundColor(Color.TRANSPARENT);
+        Button attachButton = composerButton("＋", 20);
         attachButton.setOnClickListener(v -> openFilePicker());
-        inputArea.addView(attachButton, new LinearLayout.LayoutParams(dp(36), dp(44)));
-        Button cameraButton = new Button(this);
-        cameraButton.setText("📷");
-        cameraButton.setTextSize(17);
-        cameraButton.setTextColor(pink);
-        cameraButton.setAllCaps(false);
-        cameraButton.setMinWidth(0);
-        cameraButton.setMinimumWidth(0);
-        cameraButton.setMinHeight(0);
-        cameraButton.setMinimumHeight(0);
-        cameraButton.setPadding(0, 0, 0, 0);
-        cameraButton.setBackgroundColor(Color.TRANSPARENT);
+        inputArea.addView(attachButton, new LinearLayout.LayoutParams(dp(34), dp(42)));
+
+        Button cameraButton = composerButton("▧", 19);
         cameraButton.setOnClickListener(v -> openCamera());
-        inputArea.addView(cameraButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
+        inputArea.addView(cameraButton, new LinearLayout.LayoutParams(dp(34), dp(42)));
 
-        // MICROPHONE
-        Button micButton = new Button(this);
-        micButton.setText("🎙");
-        micButton.setTextSize(17);
-        micButton.setTextColor(pink);
-        micButton.setAllCaps(false);
-        micButton.setMinWidth(0);
-        micButton.setMinimumWidth(0);
-        micButton.setMinHeight(0);
-        micButton.setMinimumHeight(0);
-        micButton.setPadding(0, 0, 0, 0);
-        micButton.setBackgroundColor(Color.TRANSPARENT);
+        Button micButton = composerButton("🎙", 17);
         micButton.setOnClickListener(v -> startListening());
-        inputArea.addView(micButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
+        inputArea.addView(micButton, new LinearLayout.LayoutParams(dp(34), dp(42)));
 
-        // SEND
         Button sendButton = new Button(this);
-        sendButton.setText("➤");
+        sendButton.setText("↑");
         sendButton.setTextColor(Color.WHITE);
-        sendButton.setTextSize(18);
+        sendButton.setTextSize(21);
         sendButton.setAllCaps(false);
         sendButton.setMinWidth(0);
         sendButton.setMinimumWidth(0);
         sendButton.setMinHeight(0);
         sendButton.setMinimumHeight(0);
         sendButton.setPadding(0, 0, 0, 0);
-        sendButton.setBackground(rounded(pink, 50));
-
+        sendButton.setBackground(rounded(pink, dp(50)));
         sendButton.setOnClickListener(v -> {
             lastInputWasVoice = false;
             sendMessage();
         });
-
-        inputArea.addView(sendButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        inputArea.addView(sendButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         root.addView(inputArea);
-
         setContentView(root);
+    }
+
+    private Button composerButton(String symbol, int size) {
+        Button button = new Button(this);
+        button.setText(symbol);
+        button.setTextSize(size);
+        button.setTextColor(pink);
+        button.setAllCaps(false);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPadding(0, 0, 0, 0);
+        button.setBackgroundColor(Color.TRANSPARENT);
+        return button;
     }
 
     private void addMessage(String message, boolean user) {
