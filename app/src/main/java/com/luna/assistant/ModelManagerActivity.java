@@ -14,7 +14,7 @@ public class ModelManagerActivity extends Activity {
 
     private static final String MODEL_NAME = "Qwen3-1.7B-Q3_K_M.gguf";
     private static final String MODEL_URL =
-        "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q3_K_M.gguf";
+        "https://huggingface.co/tensorblock/Qwen_Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q3_K_M.gguf";
 
     private TextView status;
     private ProgressBar progress;
@@ -49,7 +49,7 @@ public class ModelManagerActivity extends Activity {
         root.addView(title);
 
         TextView description = new TextView(this);
-        description.setText("Daha güçlü Qwen 3.1 1.7B modeli yaklaşık 1,1 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
+        description.setText("Daha güçlü Qwen3 1.7B modeli yaklaşık 1,1 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
         description.setTextSize(15);
         description.setTextColor(darkText);
         root.addView(description);
@@ -185,7 +185,7 @@ public class ModelManagerActivity extends Activity {
         new Thread(() -> {
             try { Thread.sleep(700); } catch (InterruptedException ignored) {}
             boolean deleted = !modelFile.exists() || modelFile.delete();
-            boolean oldDeleted = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf").delete();
+            new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf").delete();
             runOnUiThread(() -> {
                 status.setText(deleted ? "Model silindi." : "Model silinemedi.");
                 updateStatus();
