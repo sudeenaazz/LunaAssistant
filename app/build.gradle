@@ -28,6 +28,11 @@ android {
         }
     }
 
+    androidResources {
+        // Keep the bundled GGUF model uncompressed for faster asset access.
+        noCompress 'gguf'
+    }
+
     externalNativeBuild {
         cmake {
             path file('src/main/cpp/CMakeLists.txt')
