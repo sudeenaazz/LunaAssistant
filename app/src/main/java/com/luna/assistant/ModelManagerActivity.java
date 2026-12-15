@@ -12,9 +12,9 @@ import java.net.URL;
 public class ModelManagerActivity extends Activity {
     // AI initialization is handled automatically by MainActivity on launch.
 
-    private static final String MODEL_NAME = "Qwen3-0.6B-Q4_0.gguf";
+    private static final String MODEL_NAME = "Qwen3-1.7B-Q3_K_M.gguf";
     private static final String MODEL_URL =
-        "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf";
+        "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q3_K_M.gguf";
 
     private TextView status;
     private ProgressBar progress;
@@ -32,7 +32,6 @@ public class ModelManagerActivity extends Activity {
         modelFile = new File(getFilesDir(), MODEL_NAME);
         createInterface();
         updateStatus();
-        copyBundledModelIfNeeded();
     }
 
     private void createInterface() {
@@ -50,7 +49,7 @@ public class ModelManagerActivity extends Activity {
         root.addView(title);
 
         TextView description = new TextView(this);
-        description.setText("Luna uygulamayı açtığında yapay zekâ otomatik hazırlanır ve başlar.\n\nModel cihazında saklanır; normal sohbet için internet gerekmez.");
+        description.setText("Daha güçlü Qwen 3.1 1.7B modeli yaklaşık 1,1 GB yer kaplar. İndirme sırasında Wi-Fi kullanmanı ve telefonda en az 1,4 GB boş alan bulunmasını öneririm.\n\nKurulduktan sonra model cihazında kalır; normal sohbet için internet gerekmez.");
         description.setTextSize(15);
         description.setTextColor(darkText);
         root.addView(description);
@@ -88,8 +87,8 @@ public class ModelManagerActivity extends Activity {
 
     private boolean hasValidModel() {
         return modelFile.exists()
-            && modelFile.length() >= 400L * 1024L * 1024L
-            && modelFile.length() <= 500L * 1024L * 1024L;
+            && modelFile.length() >= 950L * 1024L * 1024L
+            && modelFile.length() <= 1200L * 1024L * 1024L;
     }
 
     private void updateStatus() {
@@ -106,50 +105,9 @@ public class ModelManagerActivity extends Activity {
         }
     }
 
-    private void copyBundledModelIfNeeded() {
-        if (hasValidModel()) return;
-
-        downloadButton.setEnabled(false);
-        deleteButton.setEnabled(false);
-        status.setText("Uygulamayla gelen model hazırlanıyor...");
-
-        new Thread(() -> {
-            File temporaryFile = new File(getFilesDir(), MODEL_NAME + ".bundled");
-            try (InputStream input = new BufferedInputStream(getAssets().open(MODEL_NAME));
-                 FileOutputStream output = new FileOutputStream(temporaryFile)) {
-                byte[] buffer = new byte[65536];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                }
-                output.flush();
-
-                long size = temporaryFile.length();
-                if (size < 400L * 1024L * 1024L || size > 500L * 1024L * 1024L) {
-                    throw new IOException("Uygulamadaki model dosyası eksik veya bozuk.");
-                }
-                if (modelFile.exists()) modelFile.delete();
-                if (!temporaryFile.renameTo(modelFile)) {
-                    throw new IOException("Model telefona kopyalanamadı.");
-                }
-                runOnUiThread(() -> {
-                    status.setText("Model hazır! Luna uygulama açıldığında otomatik başlar. 🌸");
-                    updateStatus();
-                });
-            } catch (Exception e) {
-                temporaryFile.delete();
-                runOnUiThread(() -> {
-                    status.setText("Hazır model açılamadı: " + e.getMessage());
-                    downloadButton.setEnabled(true);
-                    deleteButton.setEnabled(modelFile.exists());
-                });
-            }
-        }).start();
-    }
-
     private void downloadModel() {
-        if (getFilesDir().getUsableSpace() < 550L * 1024L * 1024L) {
-            status.setText("İndirme için en az 550 MB boş alan gerekiyor.");
+        if (getFilesDir().getUsableSpace() < 1400L * 1024L * 1024L) {
+            status.setText("İndirme için en az 1,4 GB boş alan gerekiyor.");
             return;
         }
 
@@ -196,7 +154,7 @@ public class ModelManagerActivity extends Activity {
                 }
 
                 long finalSize = temporaryFile.length();
-                if (finalSize < 400L * 1024L * 1024L || finalSize > 500L * 1024L * 1024L) {
+                if (finalSize < 950L * 1024L * 1024L || finalSize > 1200L * 1024L * 1024L) {
                     throw new IOException("İndirilen dosyanın boyutu beklenen aralıkta değil.");
                 }
 
@@ -205,8 +163,9 @@ public class ModelManagerActivity extends Activity {
                     throw new IOException("Model dosyası kaydedilemedi.");
                 }
 
+                new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf").delete();
                 runOnUiThread(() -> {
-                    status.setText("Model başarıyla indirildi! 🌸");
+                    status.setText("Daha güçlü model başarıyla indirildi! Luna’yı yeniden aç. 🌸");
                     updateStatus();
                 });
             } catch (Exception e) {
@@ -226,6 +185,7 @@ public class ModelManagerActivity extends Activity {
         new Thread(() -> {
             try { Thread.sleep(700); } catch (InterruptedException ignored) {}
             boolean deleted = !modelFile.exists() || modelFile.delete();
+            boolean oldDeleted = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf").delete();
             runOnUiThread(() -> {
                 status.setText(deleted ? "Model silindi." : "Model silinemedi.");
                 updateStatus();
