@@ -678,7 +678,7 @@ public class MainActivity extends Activity {
         } else if (lower.contains("bluetooth ayar")) {
             openSettings(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth ayarlarını açıyorum."); return;
         } else if (lower.contains("parlaklık")) {
-            openSettings(android.provider.Settings.Panel.ACTION_BRIGHTNESS, "Parlaklık ayarlarını açıyorum."); return;
+            openSettings(android.provider.Settings.ACTION_DISPLAY_SETTINGS, "Parlaklık ayarlarını açıyorum."); return;
         } else if (lower.startsWith("uygulamayı aç ") || lower.startsWith("uygulamayi ac ")) {
             launchAppByName(message.substring(message.lastIndexOf(' ') + 1).trim()); return;
         } else if (lower.contains("merhaba") || lower.contains("selam")) {
