@@ -825,8 +825,9 @@ public class MainActivity extends Activity {
             return;
         }
 
+        String conversation = buildConversationContext();
         addMessage("Luna düşünüyor... 🌷", false);
-        LocalAiEngine.ask(message, new LocalAiEngine.Callback() {
+        LocalAiEngine.ask(conversation, new LocalAiEngine.Callback() {
             @Override
             public void onSuccess(String answer) {
                 removeThinkingMessage();
@@ -839,6 +840,27 @@ public class MainActivity extends Activity {
                 showResponse(error);
             }
         });
+    }
+
+    private String buildConversationContext() {
+        StringBuilder context = new StringBuilder();
+        context.append("Önceki sohbet mesajları ve son kullanıcı mesajı (eskiden yeniye):\\n");
+        int total = chatLayout.getChildCount();
+        int start = Math.max(0, total - 9);
+        int added = 0;
+        for (int i = start; i < total; i++) {
+            View child = chatLayout.getChildAt(i);
+            if (!(child instanceof TextView)) continue;
+            String value = ((TextView) child).getText().toString().trim();
+            if (value.isEmpty() || value.startsWith("Luna düşünüyor")) continue;
+            if (value.length() > 320) value = value.substring(0, 320) + "...";
+            boolean user = Boolean.TRUE.equals(child.getTag());
+            context.append(user ? "Kullanıcı: " : "Luna: ");
+            context.append(value).append("\\n");
+            added++;
+        }
+        if (added == 0) return "Kullanıcı: " + messageInput.getText().toString().trim();
+        return context.toString();
     }
 
     private void removeThinkingMessage() {
