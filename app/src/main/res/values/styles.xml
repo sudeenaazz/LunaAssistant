@@ -1,0 +1,13 @@
+
+<resources>
+    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/luna_dark_pink</item>
+        <item name="colorPrimaryVariant">@color/luna_dark_pink</item>
+        <item name="colorSecondary">@color/luna_pink</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/luna_light</item>
+        <item name="android:navigationBarColor">@color/luna_light</item>
+        <item name="android:windowBackground">@color/luna_light</item>
+    </style>
+</resources>
