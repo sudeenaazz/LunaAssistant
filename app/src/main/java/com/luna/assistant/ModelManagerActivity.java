@@ -10,6 +10,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class ModelManagerActivity extends Activity {
+    // AI initialization is handled automatically by MainActivity on launch.
 
     private static final String MODEL_NAME = "Qwen3-0.6B-Q4_0.gguf";
     private static final String MODEL_URL =
