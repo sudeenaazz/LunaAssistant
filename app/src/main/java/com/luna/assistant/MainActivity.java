@@ -337,8 +337,10 @@ public class MainActivity extends Activity {
             response = "Merhaba! Ben Luna. 🌸";
         } else if (lower.contains("adın ne")) {
             response = "Ben Luna, kişisel asistanınım.";
-        } else if (lower.contains("nasılsın")) {
-            response = "İyiyim! Sana nasıl yardımcı olabilirim?";
+        } else if (lower.contains("nasılsın") || lower.contains("nasilsin")
+                || lower.equals("naber") || lower.contains("ne haber")
+                || lower.contains("iyi misin")) {
+            response = "İyiyim, teşekkür ederim! 🌸 Sana nasıl yardımcı olabilirim?";
         } else if (lower.contains("saat kaç")) {
             response = "Saat: " +
                 java.text.DateFormat.getTimeInstance()
