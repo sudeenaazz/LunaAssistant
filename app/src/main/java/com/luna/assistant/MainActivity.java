@@ -101,9 +101,50 @@ public class MainActivity extends Activity {
         long size = model.exists() ? model.length() : 0L;
         if (size >= 950L * 1024L * 1024L && size <= 1200L * 1024L * 1024L) {
             initializeAiModel(model);
-        } else {
-            addMessage("Daha güçlü Luna modeli henüz kurulmamış. Yaklaşık 1,1 GB boyutundaki modeli üst menüden “Yapay zekâ modeli” bölümüne girerek indirebilirsin. İndirdikten sonra Luna'yı yeniden aç. 🌸", false);
+            return;
         }
+        installBundledModel(model);
+    }
+
+    private void installBundledModel(File model) {
+        final String assetName = "Qwen3-1.7B-IQ4_XS.gguf";
+        final long minimumFreeSpace = 1300L * 1024L * 1024L;
+        if (getFilesDir().getUsableSpace() < minimumFreeSpace) {
+            addMessage("Qwen modeli APK içinde bulunuyor ancak kurulması için telefonda en az 1,3 GB boş alan gerekiyor. Yer açıp Luna'yı yeniden aç. 🌸", false);
+            return;
+        }
+
+        addMessage("Qwen3 1.7B modeli APK içinden telefona kuruluyor. İlk açılışta biraz sürebilir; lütfen Luna'yı kapatma. 🌸", false);
+        new Thread(() -> {
+            File temporary = new File(getFilesDir(), assetName + ".part");
+            try (InputStream input = getAssets().open(assetName);
+                 FileOutputStream output = new FileOutputStream(temporary)) {
+                byte[] buffer = new byte[1024 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                output.flush();
+
+                long copiedSize = temporary.length();
+                if (copiedSize < 950L * 1024L * 1024L || copiedSize > 1200L * 1024L * 1024L) {
+                    throw new IOException("APK içindeki model dosyasının boyutu beklenenden farklı.");
+                }
+                if (model.exists() && !model.delete()) {
+                    throw new IOException("Eski model dosyası değiştirilemedi.");
+                }
+                if (!temporary.renameTo(model)) {
+                    throw new IOException("Model telefona kaydedilemedi.");
+                }
+                runOnUiThread(() -> {
+                    addMessage("Model kuruldu. Luna şimdi hazırlanıyor... 🌸", false);
+                    initializeAiModel(model);
+                });
+            } catch (Exception e) {
+                temporary.delete();
+                runOnUiThread(() -> addMessage("Gömülü model kurulamadı: " + e.getMessage(), false));
+            }
+        }).start();
     }
 
     private void initializeAiModel(File model) {
