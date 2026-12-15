@@ -846,20 +846,19 @@ public class MainActivity extends Activity {
         StringBuilder context = new StringBuilder();
         context.append("Önceki sohbet mesajları ve son kullanıcı mesajı (eskiden yeniye):\\n");
         int total = chatLayout.getChildCount();
-        int start = Math.max(0, total - 9);
+        int start = Math.max(0, total - 6);
         int added = 0;
         for (int i = start; i < total; i++) {
             View child = chatLayout.getChildAt(i);
             if (!(child instanceof TextView)) continue;
             String value = ((TextView) child).getText().toString().trim();
             if (value.isEmpty() || value.startsWith("Luna düşünüyor")) continue;
-            if (value.length() > 320) value = value.substring(0, 320) + "...";
+            if (value.length() > 180) value = value.substring(0, 180) + "...";
             boolean user = Boolean.TRUE.equals(child.getTag());
             context.append(user ? "Kullanıcı: " : "Luna: ");
             context.append(value).append("\\n");
             added++;
         }
-        if (added == 0) return "Kullanıcı: " + messageInput.getText().toString().trim();
         return context.toString();
     }
 
