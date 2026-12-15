@@ -1,4 +1,3 @@
-
 name: Build Luna Assistant
 
 on:
@@ -6,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - luna-llama-integration
 
 jobs:
   build:
@@ -20,6 +20,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: sdkmanager "ndk;29.0.13113456" "cmake;3.31.6"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
