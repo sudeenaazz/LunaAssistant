@@ -20,6 +20,8 @@ import android.widget.*;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
 
@@ -65,7 +67,9 @@ public class MainActivity extends Activity {
         createInterface();
         initializeVoice();
 
-        addMessage("Merhaba! Ben Luna. 🌸", false);
+        if (!restoreChatHistory()) {
+            addMessage("Merhaba! Ben Luna. 🌸", false);
+        }
     }
 
     private GradientDrawable rounded(int color, int radius) {
@@ -308,11 +312,48 @@ public class MainActivity extends Activity {
         params.gravity = user ?
             Gravity.RIGHT : Gravity.LEFT;
 
+        bubble.setTag(Boolean.valueOf(user));
         chatLayout.addView(bubble, params);
+        saveChatHistory();
 
         scrollView.post(() ->
             scrollView.fullScroll(View.FOCUS_DOWN)
         );
+    }
+
+    private boolean restoreChatHistory() {
+        String saved = preferences.getString("chat_history", "");
+        if (saved.isEmpty()) return false;
+        try {
+            JSONArray history = new JSONArray(saved);
+            for (int i = 0; i < history.length(); i++) {
+                JSONObject item = history.getJSONObject(i);
+                addMessage(item.optString("message", ""),
+                    item.optBoolean("user", false));
+            }
+            return chatLayout.getChildCount() > 0;
+        } catch (Exception e) {
+            preferences.edit().remove("chat_history").apply();
+            return false;
+        }
+    }
+
+    private void saveChatHistory() {
+        if (chatLayout == null) return;
+        JSONArray history = new JSONArray();
+        int start = Math.max(0, chatLayout.getChildCount() - 150);
+        for (int i = start; i < chatLayout.getChildCount(); i++) {
+            View child = chatLayout.getChildAt(i);
+            if (child instanceof TextView) {
+                JSONObject item = new JSONObject();
+                try {
+                    item.put("message", ((TextView) child).getText().toString());
+                    item.put("user", Boolean.TRUE.equals(child.getTag()));
+                    history.put(item);
+                } catch (Exception ignored) {}
+            }
+        }
+        preferences.edit().putString("chat_history", history.toString()).apply();
     }
 
     private void sendMessage() {
