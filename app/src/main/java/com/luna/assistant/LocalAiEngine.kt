@@ -1,4 +1,3 @@
-
 package com.luna.assistant
 
 import com.google.ai.edge.litertlm.Backend
@@ -45,9 +44,7 @@ object LocalAiEngine {
                         newEngine.createConversation(
                             ConversationConfig(
                                 systemInstruction = Contents.of(
-                                    "Sen Luna adında, Türkçe konuşan " +
-                                    "yardımcı bir yapay zekâ asistanısın. " +
-                                    "Nazik, açık ve anlaşılır cevaplar ver."
+                                    "Sen Luna adında, Türkçe konuşan yardımcı bir yapay zekâ asistanısın. Nazik, açık ve anlaşılır cevaplar ver."
                                 )
                             )
                         )
@@ -80,10 +77,10 @@ object LocalAiEngine {
                         "Önce yapay zekâ modelini başlatmalısın."
                     )
 
-                val response =
-                    activeConversation.sendMessage(prompt)
+                val response = activeConversation.sendMessage(prompt)
 
-                callback.onSuccess(response.text.toString())
+                // LiteRT-LM Message nesnesini metne dönüştür.
+                callback.onSuccess(response.toString())
 
             } catch (e: Exception) {
                 callback.onError(
