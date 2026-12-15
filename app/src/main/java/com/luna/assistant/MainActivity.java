@@ -331,45 +331,63 @@ public class MainActivity extends Activity {
     private void processCommand(String message) {
 
         String lower = message.toLowerCase(Locale.ROOT);
+        String response = null;
 
-        String response;
-
-        if (lower.contains("merhaba") ||
-            lower.contains("selam")) {
-
+        if (lower.contains("merhaba") || lower.contains("selam")) {
             response = "Merhaba! Ben Luna. 🌸";
-
         } else if (lower.contains("adın ne")) {
-
             response = "Ben Luna, kişisel asistanınım.";
-
         } else if (lower.contains("nasılsın")) {
-
             response = "İyiyim! Sana nasıl yardımcı olabilirim?";
-
         } else if (lower.contains("saat kaç")) {
-
             response = "Saat: " +
                 java.text.DateFormat.getTimeInstance()
                 .format(new java.util.Date());
-
-        } else {
-
-            response = "Seni anladım! Yapay zekâ bağlantım " +
-                "henüz kurulmadı. Yakında daha fazla " +
-                "komut yerine getirebileceğim. 🌷";
         }
 
+        if (response != null) {
+            showResponse(response);
+            return;
+        }
+
+        if (!LocalAiEngine.isReady()) {
+            showResponse("Önce “Yapay Zekâ Modeli” bölümünden modeli indirip başlatmalısın. 🌸");
+            return;
+        }
+
+        addMessage("Luna düşünüyor... 🌷", false);
+        LocalAiEngine.ask(message, new LocalAiEngine.Callback() {
+            @Override
+            public void onSuccess(String answer) {
+                removeThinkingMessage();
+                showResponse(answer);
+            }
+
+            @Override
+            public void onError(String error) {
+                removeThinkingMessage();
+                showResponse(error);
+            }
+        });
+    }
+
+    private void removeThinkingMessage() {
+        if (chatLayout.getChildCount() > 0) {
+            View last = chatLayout.getChildAt(chatLayout.getChildCount() - 1);
+            if (last instanceof TextView &&
+                ((TextView) last).getText().toString().startsWith("Luna düşünüyor")) {
+                chatLayout.removeView(last);
+            }
+        }
+    }
+
+    private void showResponse(String response) {
         addMessage(response, false);
 
         if (responseMode.equals("voice")) {
             speak(response);
-
-        } else if (responseMode.equals("auto")) {
-
-            if (lastInputWasVoice) {
-                speak(response);
-            }
+        } else if (responseMode.equals("auto") && lastInputWasVoice) {
+            speak(response);
         }
     }
 
