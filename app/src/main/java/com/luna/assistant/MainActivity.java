@@ -5,6 +5,9 @@ import android.Manifest;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
+import android.net.Uri;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.speech.RecognizerIntent;
@@ -38,6 +41,7 @@ public class MainActivity extends Activity {
     private boolean lastInputWasVoice = false;
 
     private final int AUDIO_PERMISSION = 100;
+    private final int FILE_PICKER_REQUEST = 201;
 
     private final int pink = Color.rgb(199, 109, 149);
     private final int background = Color.rgb(255, 247, 250);
@@ -256,6 +260,15 @@ public class MainActivity extends Activity {
             new LinearLayout.LayoutParams(0, -2, 1)
         );
 
+        // DOSYA / FOTOĞRAF EKLE
+        Button attachButton = new Button(this);
+        attachButton.setText("＋");
+        attachButton.setTextSize(20);
+        attachButton.setTextColor(pink);
+        attachButton.setBackgroundColor(Color.TRANSPARENT);
+        attachButton.setOnClickListener(v -> openFilePicker());
+        inputArea.addView(attachButton);
+
         // MICROPHONE
         Button micButton = new Button(this);
         micButton.setText("🎙");
@@ -354,6 +367,59 @@ public class MainActivity extends Activity {
             }
         }
         preferences.edit().putString("chat_history", history.toString()).apply();
+    }
+
+    private void openFilePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+            "image/*", "application/pdf", "text/*",
+            "application/*", "audio/*", "video/*"
+        });
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, FILE_PICKER_REQUEST);
+        } catch (Exception e) {
+            addMessage("Dosya seçici açılamadı. Telefonunun dosya uygulamasını kontrol et.", false);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != FILE_PICKER_REQUEST || resultCode != RESULT_OK ||
+            data == null || data.getData() == null) return;
+
+        Uri uri = data.getData();
+        try {
+            getContentResolver().takePersistableUriPermission(
+                uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {}
+
+        String name = "Seçilen dosya";
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(
+                uri, null, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (index >= 0) name = cursor.getString(index);
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+
+        String mime = getContentResolver().getType(uri);
+        addMessage("📎 Eklendi: " + name, true);
+
+        if (mime != null && mime.startsWith("image/")) {
+            addMessage("Fotoğraf seçildi. Fotoğrafı görüntüleyip analiz etme özelliği henüz bağlanmadı; bunun için görüntü destekli bir model ekleyeceğiz.", false);
+        } else {
+            addMessage("Dosya seçildi. Dosya içeriğini Luna'ya okutma özelliğini sonraki aşamada ekleyeceğiz.", false);
+        }
     }
 
     private void sendMessage() {
