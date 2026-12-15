@@ -12,11 +12,12 @@ android {
         applicationId 'com.luna.assistant'
         minSdk 28
         targetSdk 35
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
 
         ndk {
-            abiFilters 'arm64-v8a'
+            // Include both 64-bit and 32-bit ARM builds for broader device compatibility.
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
         }
 
         externalNativeBuild {
