@@ -338,12 +338,59 @@ public class MainActivity extends Activity {
             Gravity.RIGHT : Gravity.LEFT;
 
         bubble.setTag(Boolean.valueOf(user));
+        bubble.setOnLongClickListener(v -> {
+            showMessageActions(bubble, user);
+            return true;
+        });
         chatLayout.addView(bubble, params);
         saveChatHistory();
 
         scrollView.post(() ->
             scrollView.fullScroll(View.FOCUS_DOWN)
         );
+    }
+
+    private void showMessageActions(TextView bubble, boolean user) {
+        String[] actions = user
+            ? new String[]{"Düzenle", "Sil"}
+            : new String[]{"Sil"};
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Mesaj işlemleri")
+            .setItems(actions, (dialog, which) -> {
+                if (user && which == 0) {
+                    editMessage(bubble);
+                } else {
+                    new android.app.AlertDialog.Builder(this)
+                        .setMessage("Bu mesaj silinsin mi?")
+                        .setNegativeButton("Vazgeç", null)
+                        .setPositiveButton("Sil", (d, w) -> {
+                            chatLayout.removeView(bubble);
+                            saveChatHistory();
+                        })
+                        .show();
+                }
+            })
+            .show();
+    }
+
+    private void editMessage(TextView bubble) {
+        EditText editor = new EditText(this);
+        editor.setText(bubble.getText());
+        editor.setSelection(editor.getText().length());
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Mesajı düzenle")
+            .setView(editor)
+            .setNegativeButton("İptal", null)
+            .setPositiveButton("Kaydet", (dialog, which) -> {
+                String updated = editor.getText().toString().trim();
+                if (updated.isEmpty()) {
+                    Toast.makeText(this, "Mesaj boş olamaz.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                bubble.setText(updated);
+                saveChatHistory();
+            })
+            .show();
     }
 
     private boolean restoreChatHistory() {
