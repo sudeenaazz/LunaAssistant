@@ -133,6 +133,22 @@ public class MainActivity extends Activity {
 
         root.addView(settingsButton);
 
+        // YAPAY ZEKÂ MODELİ
+        Button modelButton = new Button(this);
+        modelButton.setText("🌸 Yapay Zekâ Modeli");
+        modelButton.setTextColor(pink);
+        modelButton.setBackground(rounded(Color.WHITE, 30));
+
+        modelButton.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                MainActivity.this,
+                ModelManagerActivity.class
+            );
+            startActivity(intent);
+        });
+
+        root.addView(modelButton);
+
         // YANIT MODU
         TextView modeLabel = text(
             "Luna'nın yanıt şekli",
