@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
     private String responseMode = "auto";
     private boolean lastInputWasVoice = false;
     private String pendingVoiceConfirmation = null;
+    private String activeChatId = null;
+    private boolean restoringHistory = false;
     private boolean confirmationApproved = false;
 
     private final int AUDIO_PERMISSION = 100;
@@ -174,9 +176,15 @@ public class MainActivity extends Activity {
             menu.getMenu().add("Ses ayarları");
             menu.getMenu().add("Yapay zekâ modeli");
             menu.getMenu().add("Yanıt şekli");
+            menu.getMenu().add("Sohbet geçmişi");
+            menu.getMenu().add("Yeni sohbet");
             menu.setOnMenuItemClickListener(item -> {
                 String choice = item.getTitle().toString();
-                if (choice.equals("Ses ayarları")) {
+                if (choice.equals("Sohbet geçmişi")) {
+                    showChatHistoryDialog();
+                } else if (choice.equals("Yeni sohbet")) {
+                    startNewChat();
+                } else if (choice.equals("Ses ayarları")) {
                     startActivity(new Intent(MainActivity.this, VoiceSettingsActivity.class));
                 } else if (choice.equals("Yapay zekâ modeli")) {
                     startActivity(new Intent(MainActivity.this, ModelManagerActivity.class));
@@ -306,7 +314,7 @@ public class MainActivity extends Activity {
             return true;
         });
         chatLayout.addView(bubble, params);
-        saveChatHistory();
+        if (!restoringHistory) saveChatHistory();
 
         scrollView.post(() ->
             scrollView.fullScroll(View.FOCUS_DOWN)
@@ -357,38 +365,137 @@ public class MainActivity extends Activity {
     }
 
     private boolean restoreChatHistory() {
-        String saved = preferences.getString("chat_history", "");
-        if (saved.isEmpty()) return false;
         try {
-            JSONArray history = new JSONArray(saved);
-            for (int i = 0; i < history.length(); i++) {
-                JSONObject item = history.getJSONObject(i);
-                addMessage(item.optString("message", ""),
-                    item.optBoolean("user", false));
+            JSONArray sessions = new JSONArray(preferences.getString("chat_sessions_v2", "[]"));
+            if (sessions.length() == 0) {
+                JSONArray legacy = new JSONArray(preferences.getString("chat_history", "[]"));
+                if (legacy.length() > 0) {
+                    activeChatId = java.util.UUID.randomUUID().toString();
+                    JSONObject migrated = new JSONObject();
+                    migrated.put("id", activeChatId);
+                    migrated.put("title", "Eski sohbet");
+                    migrated.put("messages", legacy);
+                    sessions.put(migrated);
+                    preferences.edit().remove("chat_history").apply();
+                }
             }
+            if (sessions.length() == 0) {
+                startNewChat();
+                return false;
+            }
+            activeChatId = preferences.getString("active_chat_id", null);
+            JSONObject active = findChatSession(sessions, activeChatId);
+            if (active == null) {
+                active = sessions.getJSONObject(sessions.length() - 1);
+                activeChatId = active.optString("id");
+            }
+            renderChatMessages(active.optJSONArray("messages"));
+            saveChatHistory();
             return chatLayout.getChildCount() > 0;
         } catch (Exception e) {
-            preferences.edit().remove("chat_history").apply();
+            activeChatId = java.util.UUID.randomUUID().toString();
+            preferences.edit().remove("chat_sessions_v2").apply();
+            startNewChat();
             return false;
         }
     }
 
-    private void saveChatHistory() {
-        if (chatLayout == null) return;
-        JSONArray history = new JSONArray();
-        int start = Math.max(0, chatLayout.getChildCount() - 150);
-        for (int i = start; i < chatLayout.getChildCount(); i++) {
-            View child = chatLayout.getChildAt(i);
-            if (child instanceof TextView) {
-                JSONObject item = new JSONObject();
-                try {
-                    item.put("message", ((TextView) child).getText().toString());
-                    item.put("user", Boolean.TRUE.equals(child.getTag()));
-                    history.put(item);
-                } catch (Exception ignored) {}
-            }
+    private JSONObject findChatSession(JSONArray sessions, String id) {
+        if (id == null) return null;
+        for (int i = 0; i < sessions.length(); i++) {
+            JSONObject session = sessions.optJSONObject(i);
+            if (session != null && id.equals(session.optString("id"))) return session;
         }
-        preferences.edit().putString("chat_history", history.toString()).apply();
+        return null;
+    }
+
+    private void renderChatMessages(JSONArray messages) {
+        chatLayout.removeAllViews();
+        if (messages == null) return;
+        restoringHistory = true;
+        for (int i = 0; i < messages.length(); i++) {
+            JSONObject item = messages.optJSONObject(i);
+            if (item != null) addMessage(item.optString("message", ""), item.optBoolean("user", false));
+        }
+        restoringHistory = false;
+        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void saveChatHistory() {
+        if (chatLayout == null || restoringHistory) return;
+        try {
+            JSONArray sessions = new JSONArray(preferences.getString("chat_sessions_v2", "[]"));
+            if (activeChatId == null) activeChatId = java.util.UUID.randomUUID().toString();
+            JSONObject active = findChatSession(sessions, activeChatId);
+            if (active == null) {
+                active = new JSONObject();
+                active.put("id", activeChatId);
+                active.put("title", "Yeni sohbet");
+                active.put("messages", new JSONArray());
+                sessions.put(active);
+            }
+            JSONArray messages = new JSONArray();
+            int start = Math.max(0, chatLayout.getChildCount() - 150);
+            String title = "Yeni sohbet";
+            for (int i = start; i < chatLayout.getChildCount(); i++) {
+                View child = chatLayout.getChildAt(i);
+                if (child instanceof TextView) {
+                    JSONObject item = new JSONObject();
+                    String value = ((TextView) child).getText().toString();
+                    item.put("message", value);
+                    boolean user = Boolean.TRUE.equals(child.getTag());
+                    item.put("user", user);
+                    messages.put(item);
+                    if (user && "Yeni sohbet".equals(title)) {
+                        title = value.length() > 32 ? value.substring(0, 32) + "..." : value;
+                    }
+                }
+            }
+            active.put("messages", messages);
+            active.put("title", title);
+            preferences.edit().putString("chat_sessions_v2", sessions.toString())
+                .putString("active_chat_id", activeChatId).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void startNewChat() {
+        activeChatId = java.util.UUID.randomUUID().toString();
+        chatLayout.removeAllViews();
+        addMessage("Merhaba! Ben Luna. 🌸 Yeni sohbetimiz başladı.", false);
+        saveChatHistory();
+    }
+
+    private void showChatHistoryDialog() {
+        try {
+            JSONArray sessions = new JSONArray(preferences.getString("chat_sessions_v2", "[]"));
+            if (sessions.length() == 0) {
+                new android.app.AlertDialog.Builder(this).setMessage("Henüz kayıtlı sohbet yok.")
+                    .setPositiveButton("Tamam", null).show();
+                return;
+            }
+            java.util.ArrayList<JSONObject> entries = new java.util.ArrayList<>();
+            java.util.ArrayList<String> titles = new java.util.ArrayList<>();
+            for (int i = sessions.length() - 1; i >= 0; i--) {
+                JSONObject session = sessions.optJSONObject(i);
+                if (session == null) continue;
+                entries.add(session);
+                String title = session.optString("title", "Sohbet");
+                if (title.trim().isEmpty()) title = "Sohbet";
+                titles.add(title + (activeChatId != null && activeChatId.equals(session.optString("id")) ? "  • Açık" : ""));
+            }
+            new android.app.AlertDialog.Builder(this).setTitle("Sohbet geçmişi")
+                .setItems(titles.toArray(new String[0]), (dialog, which) -> {
+                    JSONObject selected = entries.get(which);
+                    activeChatId = selected.optString("id");
+                    renderChatMessages(selected.optJSONArray("messages"));
+                    saveChatHistory();
+                })
+                .setPositiveButton("Kapat", null)
+                .setNeutralButton("Yeni sohbet", (dialog, which) -> startNewChat())
+                .show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Sohbet geçmişi açılamadı.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void openFilePicker() {
