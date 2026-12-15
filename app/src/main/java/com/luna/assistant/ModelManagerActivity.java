@@ -18,7 +18,6 @@ public class ModelManagerActivity extends Activity {
     private TextView status;
     private ProgressBar progress;
     private Button downloadButton;
-    private Button startButton;
     private Button deleteButton;
     private File modelFile;
 
@@ -50,7 +49,7 @@ public class ModelManagerActivity extends Activity {
         root.addView(title);
 
         TextView description = new TextView(this);
-        description.setText("Luna'yı internetsiz kullanmak için modeli bir kez indir.\n\nModel boyutu yaklaşık 429 MB. İndirme için internet bağlantısı gerekir.");
+        description.setText("Luna uygulamayı açtığında yapay zekâ otomatik hazırlanır ve başlar.\n\nModel cihazında saklanır; normal sohbet için internet gerekmez.");
         description.setTextSize(15);
         description.setTextColor(darkText);
         root.addView(description);
@@ -68,10 +67,6 @@ public class ModelManagerActivity extends Activity {
         downloadButton = makeButton("Modeli indir");
         downloadButton.setOnClickListener(v -> downloadModel());
         root.addView(downloadButton);
-
-        startButton = makeButton("Yapay zekâyı başlat");
-        startButton.setOnClickListener(v -> startModel());
-        root.addView(startButton);
 
         deleteButton = makeButton("İndirilen modeli sil");
         deleteButton.setOnClickListener(v -> deleteModel());
@@ -98,16 +93,14 @@ public class ModelManagerActivity extends Activity {
 
     private void updateStatus() {
         if (hasValidModel()) {
-            status.setText("Model indirildi. Yapay zekâyı başlatabilirsin.");
+            status.setText("Model hazır. Luna uygulama açıldığında otomatik başlar.");
             progress.setProgress(100);
             downloadButton.setEnabled(false);
-            startButton.setEnabled(true);
             deleteButton.setEnabled(true);
         } else {
             status.setText("Model henüz indirilmedi.");
             progress.setProgress(0);
             downloadButton.setEnabled(true);
-            startButton.setEnabled(false);
             deleteButton.setEnabled(modelFile.exists());
         }
     }
@@ -116,7 +109,6 @@ public class ModelManagerActivity extends Activity {
         if (hasValidModel()) return;
 
         downloadButton.setEnabled(false);
-        startButton.setEnabled(false);
         deleteButton.setEnabled(false);
         status.setText("Uygulamayla gelen model hazırlanıyor...");
 
@@ -140,7 +132,7 @@ public class ModelManagerActivity extends Activity {
                     throw new IOException("Model telefona kopyalanamadı.");
                 }
                 runOnUiThread(() -> {
-                    status.setText("Model hazır! Yapay zekâyı başlatabilirsin. 🌸");
+                    status.setText("Model hazır! Luna uygulama açıldığında otomatik başlar. 🌸");
                     updateStatus();
                 });
             } catch (Exception e) {
@@ -245,8 +237,7 @@ public class ModelManagerActivity extends Activity {
                 @Override
                 public void onSuccess(String result) {
                     status.setText(result);
-                    startButton.setEnabled(true);
-                }
+                            }
                 @Override
                 public void onError(String error) {
                     status.setText("Başlatma hatası: " + error);
