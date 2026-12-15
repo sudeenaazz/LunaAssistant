@@ -97,32 +97,13 @@ public class MainActivity extends Activity {
 
     private void prepareAndStartAi() {
         if (LocalAiEngine.isReady()) return;
-        File model = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf");
-        if (model.exists() && model.length() >= 400L * 1024L * 1024L) {
+        File model = new File(getFilesDir(), "Qwen3-1.7B-Q3_K_M.gguf");
+        long size = model.exists() ? model.length() : 0L;
+        if (size >= 950L * 1024L * 1024L && size <= 1200L * 1024L * 1024L) {
             initializeAiModel(model);
-            return;
+        } else {
+            addMessage("Daha güçlü Luna modeli henüz kurulmamış. Yaklaşık 1,1 GB boyutundaki modeli üst menüden “Yapay zekâ modeli” bölümüne girerek indirebilirsin. İndirdikten sonra Luna'yı yeniden aç. 🌸", false);
         }
-        addMessage("Luna hazırlanıyor... Yapay zekâ modeli ilk açılışta hazırlanıyor. 🌸", false);
-        new Thread(() -> {
-            File temporary = new File(getFilesDir(), "Qwen3-0.6B-Q4_0.gguf.starting");
-            try (InputStream in = new BufferedInputStream(getAssets().open("Qwen3-0.6B-Q4_0.gguf"));
-                 FileOutputStream out = new FileOutputStream(temporary)) {
-                byte[] buffer = new byte[65536];
-                int count;
-                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
-                out.flush();
-                if (temporary.length() < 400L * 1024L * 1024L) {
-                    throw new IOException("Model dosyası eksik görünüyor.");
-                }
-                if (model.exists()) model.delete();
-                if (!temporary.renameTo(model)) throw new IOException("Model dosyası kaydedilemedi.");
-                runOnUiThread(() -> initializeAiModel(model));
-            } catch (Exception e) {
-                temporary.delete();
-                runOnUiThread(() -> addMessage("Yapay zekâ otomatik başlatılamadı: " +
-                    e.getMessage() + " Model bilgisi bölümünü kontrol edebilirsin.", false));
-            }
-        }).start();
     }
 
     private void initializeAiModel(File model) {
@@ -821,7 +802,7 @@ public class MainActivity extends Activity {
         }
 
         if (!LocalAiEngine.isReady()) {
-            showResponse("Önce “Yapay Zekâ Modeli” bölümünden modeli indirip başlatmalısın. 🌸");
+            showResponse("Önce üst menüden “Yapay zekâ modeli” bölümüne girip yeni modeli indirmelisin. 🌸");
             return;
         }
 
