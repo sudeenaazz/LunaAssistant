@@ -12,7 +12,7 @@
     <path android:fillColor="#F5B8D4" android:fillAlpha="0.12" android:pathData="M256,176a80,80 0,1 0,0.1 0z" />
 
     <path android:fillColor="#F7C9E0" android:fillAlpha="0.18"
-        android:pathData="M256,74a2,2 0,1 0,0.1 0z M117,151a3,3 0,1 0,0.1 0z M389,130a2.5,2.5 0,1 0,0.1 0z M eighty,256" />
+        android:pathData="M256,74a2,2 0,1 0,0.1 0z M117,151a3,3 0,1 0,0.1 0z M389,130a2.5,2.5 0,1 0,0.1 0z" />
     <path android:fillColor="#F5B8D4" android:fillAlpha="0.72"
         android:pathData="M108,250a3,3 0,1 0,0.1 0z M397,278a3,3 0,1 0,0.1 0z M160,390a2,2 0,1 0,0.1 0z M345,389a2,2 0,1 0,0.1 0z M430,203a2,2 0,1 0,0.1 0z M82,320a2,2 0,1 0,0.1 0z" />
 
