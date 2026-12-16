@@ -159,20 +159,28 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     }
     tokens.resize(static_cast<size_t>(token_count));
 
-    llama_batch_ext_clear(g_batch);
-    for (size_t i = 0; i < tokens.size(); ++i) {
-        const int index = llama_batch_ext_add_token(g_batch, 0, tokens[i]);
-        const llama_pos position = static_cast<llama_pos>(i);
-        if (index < 0 ||
-            !llama_batch_ext_set_pos(g_batch, index, &position) ||
-            !llama_batch_ext_set_output_logits(g_batch, index, i + 1 == tokens.size())) {
-            llama_memory_clear(llama_get_memory(g_context), true);
-            return env->NewStringUTF("Mesaj işlenirken bir hata oluştu.");
+    // İstekleri n_batch sınırını aşmadan küçük parçalara böl.
+    // Sohbet geçmişi uzadığında tek seferde büyük batch gönderilmesi A13'te hata verebiliyordu.
+    constexpr size_t chunk_size = 128;
+    for (size_t offset = 0; offset < tokens.size(); offset += chunk_size) {
+        llama_batch_ext_clear(g_batch);
+        const size_t end = std::min(tokens.size(), offset + chunk_size);
+        for (size_t i = offset; i < end; ++i) {
+            const int index = llama_batch_ext_add_token(g_batch, 0, tokens[i]);
+            const llama_pos position = static_cast<llama_pos>(i);
+            if (index < 0 ||
+                !llama_batch_ext_set_pos(g_batch, index, &position) ||
+                !llama_batch_ext_set_output_logits(g_batch, index, i + 1 == tokens.size())) {
+                LOGE("Prompt batch token eklenemedi: %zu", i);
+                llama_memory_clear(llama_get_memory(g_context), true);
+                return env->NewStringUTF("Mesaj modele aktarılırken hata oluştu. Daha kısa bir mesaj dener misin?");
+            }
         }
-    }
-    if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, g_batch) != 0) {
-        llama_memory_clear(llama_get_memory(g_context), true);
-        return env->NewStringUTF("Mesaj işlenirken bir hata oluştu.");
+        if (llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, g_batch) != 0) {
+            LOGE("Prompt batch işlenemedi: %zu-%zu", offset, end);
+            llama_memory_clear(llama_get_memory(g_context), true);
+            return env->NewStringUTF("Model mesajı işlerken hata verdi. Luna'yı yeniden başlatıp tekrar dener misin?");
+        }
     }
     g_position = static_cast<llama_pos>(tokens.size());
 
