@@ -91,11 +91,8 @@ Java_com_luna_assistant_LocalAiEngine_nativeInitialize(
     auto sampler_params = llama_sampler_chain_default_params();
     g_sampler = llama_sampler_chain_init(sampler_params);
     if (g_sampler) {
-        // Greedy yerine kontrollü çeşitlilik: daha doğal, daha az tekrarlı cevaplar.
-        llama_sampler_chain_add(g_sampler, llama_sampler_init_top_k(30));
-        llama_sampler_chain_add(g_sampler, llama_sampler_init_top_p(0.85f, 1));
-        llama_sampler_chain_add(g_sampler, llama_sampler_init_temp(0.7f));
-        llama_sampler_chain_add(g_sampler, llama_sampler_init_dist(42));
+        // Mobil CPU'da en düşük örnekleme yükü ve hızlı, kararlı yanıt için greedy.
+        llama_sampler_chain_add(g_sampler, llama_sampler_init_greedy());
     }
 
     if (!g_batch || !g_sampler) {
@@ -185,7 +182,7 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     g_position = static_cast<llama_pos>(tokens.size());
 
     std::string answer;
-    for (int i = 0; i < 72 && g_position < 1000; ++i) {
+    for (int i = 0; i < 40 && g_position < 1000; ++i) {
         const llama_token next = llama_sampler_sample(g_sampler, g_context, -1);
         llama_sampler_accept(g_sampler, next);
         if (llama_vocab_is_eog(vocab, next)) break;
