@@ -756,6 +756,9 @@ public class MainActivity extends Activity {
             lower.contains("wifi ayar") || lower.contains("wi-fi ayar") ||
             lower.contains("internet ayar") || lower.contains("bluetooth ayar") ||
             lower.contains("parlaklık") ||
+            lower.contains("kamerayı aç") || lower.contains("kamerayi ac") ||
+            lower.equals("kamera") || lower.equals("kamerayı açar mısın") ||
+            lower.equals("kamerayi acar misin") ||
             lower.startsWith("uygulamayı aç ") || lower.startsWith("uygulamayi ac ");
     }
 
@@ -786,17 +789,21 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (!confirmationApproved && isDeviceActionCommand(lower)) {
+        // Kamera, fener, ses ve ayar gibi zararsız komutlarda gereksiz onay bekleme.
+        // Yalnızca telefon araması başlatma akışı onay gerektirebilir.
+        if (!confirmationApproved &&
+                (lower.contains("kişiyi ara") || lower.contains("kisiyi ara") ||
+                 lower.equals("birini ara") || lower.equals("ara"))) {
             pendingVoiceConfirmation = message;
-            showResponse("Bu işlemi yapmamı onaylıyor musun? Devam etmek için mikrofon düğmesine basıp 'Evet, onaylıyorum' de. İptal etmek için 'Hayır' diyebilirsin.");
-            new android.os.Handler(getMainLooper()).postDelayed(() -> {
-                if (pendingVoiceConfirmation != null && speechRecognizer == null) {
-                    startListening();
-                }
-            }, 900);
+            showResponse("Arama ekranını açmamı onaylıyor musun? Mikrofonla 'Evet' diyebilirsin.");
             return;
         }
-        String response = null;
+        String response = quickMathAnswer(message);
+        if (response != null) {
+            showResponse(response);
+            return;
+        }
+        response = null;
 
         if (lower.contains("youtube") && (lower.contains("aç") || lower.contains("ac"))) {
             openYouTube();
@@ -822,6 +829,12 @@ public class MainActivity extends Activity {
             toggleTorch(true); return;
         } else if (lower.contains("feneri kapat")) {
             toggleTorch(false); return;
+        } else if (lower.contains("kamerayı aç") || lower.contains("kamerayi ac") ||
+                   lower.equals("kamera") || lower.equals("kamerayı açar mısın") ||
+                   lower.equals("kamerayi acar misin")) {
+            openCamera();
+            showResponse("Kamerayı açıyorum. 📷");
+            return;
         } else if (lower.contains("wifi ayar") || lower.contains("wi-fi ayar") ||
                    lower.contains("internet ayar")) {
             openSettings(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY, "İnternet ayarlarını açıyorum."); return;
@@ -886,6 +899,33 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    // Basit dört işlem sorularını küçük yerel modelden geçirmeden anında yanıtla.
+    private String quickMathAnswer(String input) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
+            "^\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+\\-×x*/÷])\\s*(-?\\d+(?:[.,]\\d+)?)\\s*(?:kaç\\??)?\\s*$",
+            java.util.regex.Pattern.CASE_INSENSITIVE
+        ).matcher(input);
+        if (!matcher.matches()) return null;
+        try {
+            java.math.BigDecimal a = new java.math.BigDecimal(matcher.group(1).replace(',', '.'));
+            java.math.BigDecimal b = new java.math.BigDecimal(matcher.group(3).replace(',', '.'));
+            java.math.BigDecimal result;
+            switch (matcher.group(2)) {
+                case "+": result = a.add(b); break;
+                case "-": result = a.subtract(b); break;
+                case "*": case "x": case "×": result = a.multiply(b); break;
+                case "/": case "÷":
+                    if (b.compareTo(java.math.BigDecimal.ZERO) == 0) return "Sıfıra bölme yapılamaz.";
+                    result = a.divide(b, 6, java.math.RoundingMode.HALF_UP).stripTrailingZeros();
+                    break;
+                default: return null;
+            }
+            return result.stripTrailingZeros().toPlainString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
 
     private boolean isWebSearchRequest(String lower) {
         return lower.startsWith("internette ara ") ||
