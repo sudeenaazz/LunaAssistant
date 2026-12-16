@@ -547,9 +547,17 @@ public class MainActivity extends Activity {
 
 
     private void openCamera() {
-        Intent intent = new Intent("android.media.action.IMAGE_CAPTURE");
-        if (intent.resolveActivity(getPackageManager()) != null) startActivityForResult(intent, CAMERA_REQUEST);
-        else addMessage("Kamera uygulaması bulunamadı.", false);
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        try {
+            // resolveActivity Android 11+ paket görünürlüğü nedeniyle yanlışlıkla null dönebilir.
+            // Doğrudan başlatmayı dene; gerçekten kamera yoksa yakala.
+            startActivityForResult(intent, CAMERA_REQUEST);
+        } catch (android.content.ActivityNotFoundException e) {
+            addMessage("Kamera uygulaması bulunamadı. Telefonunda kamera uygulamasını kontrol et.", false);
+        } catch (Exception e) {
+            addMessage("Kamera açılamadı: " +
+                (e.getMessage() == null ? "Telefon izinlerini kontrol et." : e.getMessage()), false);
+        }
     }
 
     private void showBitmap(Bitmap bitmap) {
@@ -757,6 +765,7 @@ public class MainActivity extends Activity {
             lower.contains("internet ayar") || lower.contains("bluetooth ayar") ||
             lower.contains("parlaklık") ||
             lower.contains("kamerayı aç") || lower.contains("kamerayi ac") ||
+            lower.contains("arka kamerayı aç") || lower.contains("arka kamerayi ac") ||
             lower.equals("kamera") || lower.equals("kamerayı açar mısın") ||
             lower.equals("kamerayi acar misin") ||
             lower.startsWith("uygulamayı aç ") || lower.startsWith("uygulamayi ac ");
@@ -830,6 +839,7 @@ public class MainActivity extends Activity {
         } else if (lower.contains("feneri kapat")) {
             toggleTorch(false); return;
         } else if (lower.contains("kamerayı aç") || lower.contains("kamerayi ac") ||
+                   lower.contains("arka kamerayı aç") || lower.contains("arka kamerayi ac") ||
                    lower.equals("kamera") || lower.equals("kamerayı açar mısın") ||
                    lower.equals("kamerayi acar misin")) {
             openCamera();
@@ -903,10 +913,13 @@ public class MainActivity extends Activity {
     // Basit dört işlem sorularını küçük yerel modelden geçirmeden anında yanıtla.
     private String quickMathAnswer(String input) {
         java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
-            "^\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+\\-×x*/÷])\\s*(-?\\d+(?:[.,]\\d+)?)\\s*(?:kaç\\??)?\\s*$",
+            "(?<![\\d.])(-?\\d+(?:[.,]\\d+)?)\\s*([+\\-×x*/÷])\\s*(-?\\d+(?:[.,]\\d+)?)(?![\\d.])",
             java.util.regex.Pattern.CASE_INSENSITIVE
         ).matcher(input);
-        if (!matcher.matches()) return null;
+        if (!matcher.find()) return null;
+        String lowerInput = input.toLowerCase(Locale.ROOT);
+        if (matcher.start() > 0 && !lowerInput.contains("kaç") && !lowerInput.contains("hesapla") &&
+                !lowerInput.contains("sonuç") && !lowerInput.contains("sonuc")) return null;
         try {
             java.math.BigDecimal a = new java.math.BigDecimal(matcher.group(1).replace(',', '.'));
             java.math.BigDecimal b = new java.math.BigDecimal(matcher.group(3).replace(',', '.'));
@@ -987,14 +1000,14 @@ public class MainActivity extends Activity {
         StringBuilder context = new StringBuilder();
         context.append("Önceki sohbet mesajları ve son kullanıcı mesajı (eskiden yeniye):\\n");
         int total = chatLayout.getChildCount();
-        int start = Math.max(0, total - 6);
+        int start = Math.max(0, total - 2);
         int added = 0;
         for (int i = start; i < total; i++) {
             View child = chatLayout.getChildAt(i);
             if (!(child instanceof TextView)) continue;
             String value = ((TextView) child).getText().toString().trim();
             if (value.isEmpty() || value.startsWith("Luna düşünüyor")) continue;
-            if (value.length() > 180) value = value.substring(0, 180) + "...";
+            if (value.length() > 110) value = value.substring(0, 110) + "...";
             boolean user = Boolean.TRUE.equals(child.getTag());
             context.append(user ? "Kullanıcı: " : "Luna: ");
             context.append(value).append("\\n");
