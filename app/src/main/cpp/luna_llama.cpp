@@ -185,7 +185,7 @@ Java_com_luna_assistant_LocalAiEngine_nativeAsk(
     g_position = static_cast<llama_pos>(tokens.size());
 
     std::string answer;
-    for (int i = 0; i < 144 && g_position < 1000; ++i) {
+    for (int i = 0; i < 72 && g_position < 1000; ++i) {
         const llama_token next = llama_sampler_sample(g_sampler, g_context, -1);
         llama_sampler_accept(g_sampler, next);
         if (llama_vocab_is_eog(vocab, next)) break;
