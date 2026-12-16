@@ -186,6 +186,14 @@ public class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(6), dp(8), dp(4), dp(10));
 
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(com.luna.assistant.R.drawable.luna_sparkle);
+        logo.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        LinearLayout.LayoutParams logoParams =
+            new LinearLayout.LayoutParams(dp(42), dp(42));
+        logoParams.setMargins(0, 0, dp(10), 0);
+        header.addView(logo, logoParams);
+
         TextView title = text("Luna", 21, darkText);
         title.setTypeface(null, Typeface.BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
