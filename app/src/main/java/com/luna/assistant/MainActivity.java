@@ -905,25 +905,55 @@ public class MainActivity extends Activity {
     }
 
     private void initializeVoice() {
-
         tts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS) {
+                runOnUiThread(() -> showTtsSetupDialog(
+                    "Telefonun metin okuma motoru başlatılamadı. Android metin okuma ayarlarını kontrol et."
+                ));
+                return;
+            }
 
-            if (status == TextToSpeech.SUCCESS) {
-                int result = tts.setLanguage(
-                    new Locale("tr", "TR")
-                );
+            int result;
+            try {
+                result = tts.setLanguage(new Locale("tr", "TR"));
+            } catch (Exception e) {
+                result = TextToSpeech.LANG_NOT_SUPPORTED;
+            }
 
-                if (result == TextToSpeech.LANG_MISSING_DATA ||
-                    result == TextToSpeech.LANG_NOT_SUPPORTED) {
-
-                    addMessage(
-                        "Türkçe ses paketi bulunamadı. Telefonun " +
-                        "metin okuma ayarlarını kontrol et.",
-                        false
-                    );
-                }
+            if (result == TextToSpeech.LANG_MISSING_DATA ||
+                result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runOnUiThread(() -> showTtsSetupDialog(
+                    "Telefonunda Türkçe metin okuma sesi yüklü değil. Ses verisini indirmen gerekiyor."
+                ));
             }
         });
+    }
+
+    private void showTtsSetupDialog(String message) {
+        if (isFinishing() || isDestroyed()) return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Türkçe ses ayarı")
+            .setMessage(message)
+            .setNegativeButton("Daha sonra", null)
+            .setNeutralButton("Metin okuma ayarları", (dialog, which) -> {
+                try {
+                    startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                } catch (Exception e) {
+                    Toast.makeText(this, "Ayarlar açılamadı. Telefon Ayarları'ndan Metin Okuma bölümünü aç.", Toast.LENGTH_LONG).show();
+                }
+            })
+            .setPositiveButton("Ses verisini indir", (dialog, which) -> {
+                try {
+                    startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                    } catch (Exception ignored) {
+                        Toast.makeText(this, "Telefon Ayarları > Genel yönetim > Metin okuma bölümünü aç.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            })
+            .show();
     }
 
     private void startListening() {
